@@ -759,11 +759,11 @@ function renderTabs(inR, days) {
   var by = {}; inR.forEach(function (e) { add(by[e.page] || (by[e.page] = Z()), e); });
   var tot = agg(inR), tm = met(tot, days), mainCur = CUR;
   CUR = pageCurs()[0] || 'PHP';
-  var opt = '<option value="__all"' + (S.page === 'all' ? ' selected' : '') + '>Overview (all pages) — ' + esc(kfmt(tot.spend)) + ' · ' + esc(xr(tm.roas)) + '</option>';
+  var opt = '<option value="__all"' + (S.page === 'all' ? ' selected' : '') + '>Overview (all pages)</option>';
   allPages().forEach(function (n) {
-    var x = by[n] || Z(), mm = met(x, days); CUR = curOf(n);
-    opt += '<option value="' + esc(n) + '"' + (S.page === n ? ' selected' : '') + '>' + esc(n) + ' — ' + esc(kfmt(x.spend)) + ' · ' + esc(xr(mm.roas)) + '</option>';
+    opt += '<option value="' + esc(n) + '"' + (S.page === n ? ' selected' : '') + '>' + esc(n) + '</option>';
   });
+  CUR = mainCur;
   var cur = S.page === 'all' ? '<span class="avatar" style="--pc:var(--accent)">' + GRID + '</span>' : avatar(S.page);
   var h = '<div class="psel" style="--pc:' + (S.page === 'all' ? 'var(--accent)' : pageColor(S.page)) + '">' + cur + '<label class="sr" for="pageSel">Page</label><select id="pageSel" aria-label="Choose a page">' + opt + '</select></div>';
   $('#pageTabs').innerHTML = h + '<button class="ptab add" type="button" data-act="newpage">+ Page</button><span class="pcount muted">' + allPages().length + ' pages</span>';
