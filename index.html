@@ -695,7 +695,7 @@ function donut(title, m1, f1, u1) {
 function profitTxt(p, a) { if (p == null || !a || !a.n) return '<span class="muted">—</span>'; return '<span class="' + (p < 0 ? 'down' : 'up') + '">' + (p < 0 ? '−' : '') + peso(Math.abs(p)) + '</span>' + (a.costKnown ? '' : '<span class="muted">*</span>'); }
 function ageCard(a) {
   var vals = [a.a1, a.a2, a.a3, a.a4, a.a5, a.a6], t = vals.reduce(function (x, y) { return x + y; }, 0), mx = Math.max.apply(null, vals), body;
-  if (!t) body = '<div class="dnone">No age data in this period. Add it in an entry or import from Meta.</div>';
+  if (!t) body = '<div class="dnone">No age data in this period. Add it in an entry.</div>';
   else body = '<div class="ages">' + vals.map(function (v, i) { return '<div class="arow"><span>' + AGES[i] + '</span><span class="atrack"><span style="width:' + (mx ? v / mx * 100 : 0).toFixed(1) + '%;background:' + (v === mx ? 'var(--accent)' : 'var(--s-roas)') + '"></span></span><small>' + intf(v) + ' · ' + pctf(v / t, 0) + '</small></div>'; }).join('') + '</div>';
   return '<div class="card"><div class="card-h"><h2>Age of people who messaged</h2>' + (t ? '<span class="muted" style="font-size:12px">Top: ' + AGES[vals.indexOf(mx)] + '</span>' : '') + '</div>' + body + '</div>';
 }
@@ -715,6 +715,11 @@ function renderTabs(inR, days) {
 }
 
 function render() {
+  var sl = Array.prototype.map.call(document.querySelectorAll('.tablewrap'), function (x) { return x.scrollLeft; });
+  renderInner();
+  Array.prototype.forEach.call(document.querySelectorAll('.tablewrap'), function (x, i) { if (sl[i]) x.scrollLeft = sl[i]; });
+}
+function renderInner() {
   setMode(); syncControls();
   var curs = pageCurs(); CUR = S.page === 'all' ? (curs[0] || 'PHP') : curOf(S.page);
   var app = $('#app'), banner = $('#banner');
@@ -1007,9 +1012,9 @@ async function submitForm(more) {
   if (prev && prev.src) { e.src = prev.src; e.synced = prev.synced; }
   $('#fSave').disabled = $('#fSaveMore').disabled = true;
   try {
-    if (S.editId && S.editId !== e.id) { var old = S.entries.find(function (x) { return x.id === S.editId; }); if (old) await delEntry(old.id); }
     S.lastAcct = e.account;
     await putEntry(e);
+    if (S.editId && S.editId !== e.id) { var old = S.entries.find(function (x) { return x.id === S.editId; }); if (old) await delEntry(old.id); }
     var pages = allPages(); if (pages.indexOf(e.page) < 0 || S.pagesMeta.indexOf(e.page) < 0) await putPages(S.pagesMeta.concat([e.page]));
     S.lastDate = e.date; S.lastPage = e.page;
     toast('Saved: ' + e.page + ' · ' + lblDay(e.date));
