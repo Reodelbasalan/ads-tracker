@@ -259,6 +259,12 @@ tbody tr { transition: background .15s; } tbody tr:hover { background: var(--hov
 .anim .donut svg { animation: pop .8s cubic-bezier(.2,.8,.2,1) both .15s; }
 .anim .sparkwrap path { animation: fadein .8s both .3s; }
 #app { transition: opacity .2s; }
+.adls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.adl { text-decoration: none; }
+.lrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
+.lrow:first-of-type { border-top: 0; }
+.lrow .adls { margin-top: 0; }
+#p-links { width: 100%; box-sizing: border-box; font: inherit; font-size: 12px; resize: vertical; }
 
 .gate { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px; background: var(--bg); }
 .gate .box { width: 100%; max-width: 380px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 28px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
@@ -269,8 +275,8 @@ tbody tr { transition: background .15s; } tbody tr:hover { background: var(--hov
 .gate .msg { margin-top: 12px; font-size: 13px; color: var(--muted); min-height: 1em; }
 .gate .msg.ok { color: var(--accent-text); }
 .who { font-size: 12px; color: var(--muted); }
-.linkbtn { display: block; width: 100%; margin-top: 10px; background: none; border: 0; color: var(--accent-text); font: inherit; font-size: 13px; cursor: pointer; padding: 6px; }
-.linkbtn:hover { text-decoration: underline; }
+.glink { display: block; width: 100%; margin-top: 10px; background: none; border: 0; color: var(--accent-text); font: inherit; font-size: 13px; cursor: pointer; padding: 6px; }
+.glink:hover { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 
@@ -284,7 +290,7 @@ tbody tr { transition: background .15s; } tbody tr:hover { background: var(--hov
     <label for="g-pass" class="who">Password</label>
     <input id="g-pass" type="password" autocomplete="current-password" placeholder="Your password">
     <button class="btn primary" id="gSend" type="submit">Log in</button>
-    <button class="linkbtn" id="gLink" type="button">No password yet? Email me a login link</button>
+    <button class="glink" id="gLink" type="button">No password yet? Email me a login link</button>
     <div class="msg" id="gMsg" role="status" aria-live="polite"></div>
   </form>
 </div>
@@ -297,7 +303,7 @@ tbody tr { transition: background .15s; } tbody tr:hover { background: var(--hov
     <label for="pw2" class="who">Type it again</label>
     <input id="pw2" type="password" autocomplete="new-password" minlength="8" required>
     <button class="btn primary" id="pwSave" type="submit">Save password</button>
-    <button class="linkbtn" id="pwSkip" type="button">Not now</button>
+    <button class="glink" id="pwSkip" type="button">Not now</button>
     <div class="msg" id="pwMsg" role="status" aria-live="polite"></div>
   </form>
 </div>
@@ -407,6 +413,7 @@ tbody tr { transition: background .15s; } tbody tr:hover { background: var(--hov
       <div class="field"><label for="p-cpo">Product cost per order (<span class="cur">₱</span>)</label><input type="text" inputmode="decimal" id="p-cpo" placeholder="0"></div>
       <div class="field"><label for="p-spo">Shipping + COD fee per order (<span class="cur">₱</span>)</label><input type="text" inputmode="decimal" id="p-spo" placeholder="0"></div>
     </div>
+    <div class="field" style="margin-top:12px"><label for="p-links">Ads Manager links (one per line)</label><textarea id="p-links" rows="3" placeholder="https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=…&#10;Website acct | https://adsmanager.facebook.com/…"></textarea><div class="hint">Optional label before a “|”. Shown as buttons on this page so the team can jump straight to the ad account.</div></div>
     <div class="hint" style="margin-top:6px">Used for profit when an entry has no costs. Product cost applies to delivered orders only; shipping applies to every shipped order (RTS included).</div>
     <div class="err" id="pErr" role="alert"></div>
     <div class="foot"><button class="btn" type="button" id="pCancel">Cancel</button><button class="btn primary" type="submit" id="pSave">Save</button></div>
@@ -782,7 +789,7 @@ function renderInner() {
   var pageTotal = S.page === 'all' ? S.entries.length : S.entries.filter(function (e) { return e.page === S.page; }).length;
   var head;
   if (S.page === 'all') head = '<div class="pagehead"><span class="avatar big" style="--pc:var(--accent)">' + GRID + '</span><div class="t"><div class="eyebrow">Overview</div><h2>All pages</h2></div></div>';
-  else head = '<div class="pagehead">' + avatar(S.page, true) + '<div class="t"><div class="eyebrow">Page dashboard</div><h2>' + esc(S.page) + '</h2></div><div class="actions"><button class="btn" type="button" data-act="add">+ Entry</button><button class="btn" type="button" data-act="rename">Page settings</button><button class="btn danger" type="button" data-act="delpage">' + (S.delPageArm === S.page ? 'Sure? Deletes ' + pageTotal + ' entries' : 'Delete page') + '</button></div></div>';
+  else head = '<div class="pagehead">' + avatar(S.page, true) + '<div class="t"><div class="eyebrow">Page dashboard</div><h2>' + esc(S.page) + '</h2>' + (adLinks(S.page, true) ? '<div class="adls">' + adLinks(S.page, true) + '</div>' : '') + '</div><div class="actions"><button class="btn" type="button" data-act="add">+ Entry</button><button class="btn" type="button" data-act="rename">Page settings</button><button class="btn danger" type="button" data-act="delpage">' + (S.delPageArm === S.page ? 'Sure? Deletes ' + pageTotal + ' entries' : 'Delete page') + '</button></div></div>';
   if (S.page !== 'all' && !pageTotal) {
     app.innerHTML = head + '<div class="card empty"><h2>No entries yet for ' + esc(S.page) + '</h2><p>Add the first entry to see this page’s ROAS, conversion rate and gender split.</p><div class="actions"><button class="btn primary" type="button" data-act="add">+ Add entry</button></div></div>';
     return;
@@ -829,6 +836,8 @@ function renderInner() {
       return '<tr><td><span class="pcell">' + avatar(n) + '<button class="linkbtn" type="button" data-act="pagetab" data-page="' + esc(n) + '">' + esc(n) + '</button></span></td><td>' + peso(x.spend) + '</td><td>' + peso(x.sales) + '</td><td>' + xr(mm.roas) + '</td><td>' + intf(x.orders) + '</td><td>' + pctf(mm.rtsR, 1) + '</td><td>' + profitTxt(mm.profit, x) + '</td><td>' + pctf(mm.conv, 1) + '</td><td>' + pesoN(mm.cpm, 2) + '</td><td>' + miniBar(x.bf, x.bm) + '</td><td><span class="share" style="--pc:' + pageColor(n) + ';width:' + Math.round(sh * 60) + 'px"></span>' + pctf(sh, 0) + '</td></tr>';
     }).join(''); CUR = curs.length > 1 ? (curs[0] || 'PHP') : (curs[0] || 'PHP');
     h += '<section class="card" style="margin-bottom:14px"><div class="card-h"><h2>Page comparison</h2><span class="muted" style="font-size:12px">Click a page to open its own dashboard</span></div><div class="tablewrap"><table><thead><tr><th>Page</th><th>Ad spend</th><th>Sales</th><th>ROAS</th><th>Orders</th><th>RTS %</th><th>Profit</th><th>Conv.</th><th>Cost/msg</th><th>Buyer gender</th><th>Share ng spend</th></tr></thead><tbody>' + (prow || '<tr><td colspan="11" class="muted">No entries in this period</td></tr>') + '</tbody></table></div></section>';
+    var lrows = allPages().filter(function (n) { return adLinks(n, true); }).map(function (n) { return '<div class="lrow"><span class="pcell">' + avatar(n) + '<button class="linkbtn" type="button" data-act="pagetab" data-page="' + esc(n) + '">' + esc(n) + '</button></span><span class="adls">' + adLinks(n, true) + '</span></div>'; }).join('');
+    if (lrows) h += '<section class="card" style="margin-bottom:14px"><div class="card-h"><h2>Ads Manager links</h2><span class="muted" style="font-size:12px">Opens the page’s ad account in a new tab</span></div>' + lrows + '</section>';
   }
   h += '<section class="grid2">' + donut('Buyer gender (from orders)', a.bm, a.bf, a.bu) + donut('Messager gender', a.mm, a.mf, a.mu) + '</section>';
   h += '<section style="margin-bottom:14px">' + ageCard(a) + '</section>';
@@ -868,6 +877,7 @@ function openPageModal(mode) {
   $('#pTitle').textContent = mode === 'rename' ? 'Page settings' : 'New page';
   var c = mode === 'rename' ? (S.pageCfg[S.page] || {}) : {};
   $('#p-cpo').value = c.cpo || ''; $('#p-spo').value = c.spo || '';
+  $('#p-links').value = (c.links || []).map(function (k) { return (k.l ? k.l + ' | ' : '') + k.u; }).join('\n');
   $('#p-cur').innerHTML = CURS.map(function (x) { return '<option value="' + x[0] + '">' + x[0] + ' (' + x[1].trim() + ')</option>'; }).join('');
   $('#p-cur').value = c.cur || 'PHP'; setCurLabels($('#pform'), $('#p-cur').value);
   $('#p-name').value = mode === 'rename' ? S.page : ''; $('#pErr').textContent = ''; $('#pmodal').hidden = false;
@@ -882,7 +892,26 @@ async function renamePage(oldN, newN) {
 function cfgFromForm() {
   var cpo = $('#p-cpo').value.trim(), spo = $('#p-spo').value.trim();
   if ((cpo && !/^[\d,]*\.?\d*$/.test(cpo)) || (spo && !/^[\d,]*\.?\d*$/.test(spo))) return null;
-  return { cpo: num(cpo), spo: num(spo), cur: $('#p-cur').value || 'PHP' };
+  var links = parseLinks($('#p-links').value); if (!links) return null;
+  return { cpo: num(cpo), spo: num(spo), cur: $('#p-cur').value || 'PHP', links: links };
+}
+function parseLinks(txt) {
+  var out = [], bad = false;
+  String(txt || '').split(/\n+/).forEach(function (line) {
+    line = line.trim(); if (!line) return;
+    var i = line.indexOf('https://'); if (i < 0) { bad = true; return; }
+    var l = line.slice(0, i).replace(/\|\s*$/, '').trim().slice(0, 40), u = line.slice(i).split(/\s/)[0];
+    out.push(l ? { l: l, u: u } : { u: u });
+  });
+  return bad ? null : out;
+}
+function actOf(u) { var m = /[?&]act=(\d+)/.exec(u || ''); return m ? m[1] : ''; }
+function adLinks(page, small) {
+  var ls = (S.pageCfg[page] || {}).links || [];
+  return ls.map(function (k, i) {
+    var a = actOf(k.u), t = k.l || (a ? 'Ad acct …' + a.slice(-4) : 'Ads Manager ' + (i + 1));
+    return '<a class="btn ' + (small ? 'sm ' : '') + 'adl" href="' + esc(k.u) + '" target="_blank" rel="noopener noreferrer" title="Open in Ads Manager' + (a ? ' (act ' + esc(a) + ')' : '') + '">' + esc(t) + ' ↗</a>';
+  }).join('');
 }
 async function removePage(name) {
   var ids = S.entries.filter(function (e) { return e.page === name; }).map(function (e) { return e.id; });
@@ -892,14 +921,14 @@ async function removePage(name) {
 async function submitPage() {
   var name = $('#p-name').value.trim().replace(/\s+/g, ' '), pages = allPages();
   if (!name) { $('#pErr').textContent = 'Enter a page name.'; return; }
-  var c = cfgFromForm(); if (!c) { $('#pErr').textContent = 'Costs must be numbers.'; return; }
+  var c = cfgFromForm(); if (!c) { $('#pErr').textContent = 'Costs must be numbers, and every link must start with https://'; return; }
   var same = S.pmode === 'rename' && name === S.page;
   if (!same && pages.indexOf(name) >= 0) { $('#pErr').textContent = 'A page with that name already exists.'; return; }
   $('#pSave').disabled = true;
   try {
     var cfg = Object.assign({}, S.pageCfg);
     if (S.pmode === 'rename' && !same) delete cfg[S.page];
-    if (c.cpo || c.spo || c.cur !== 'PHP') cfg[name] = c; else delete cfg[name];
+    if (c.cpo || c.spo || c.cur !== 'PHP' || c.links.length) cfg[name] = c; else delete cfg[name];
     if (same) { await putCfg(cfg); toast('Settings saved'); }
     else if (S.pmode === 'rename') { await renamePage(S.page, name); await putCfg(cfg); toast('Page saved'); }
     else { await putPages(pages.concat([name])); await putCfg(cfg); toast('Page created: ' + name); }
