@@ -85,7 +85,13 @@ h1 { font-size: 21px; } h2 { font-size: 15px; }
 .btn.sm { padding: 4px 10px; min-height: 30px; font-size: 12px; border-radius: 8px; }
 
 /* page tabs: each page is its own dashboard */
-.ptabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; margin: 0 -2px 6px; scrollbar-width: thin; }
+.ptabs { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 2px 2px 8px; margin: 0 -2px 6px; }
+.psel { position: relative; display: flex; align-items: center; gap: 10px; flex: 1 1 320px; max-width: 520px; background: var(--panel); border: 1px solid var(--pc, var(--line)); box-shadow: 0 0 0 1px var(--pc, transparent) inset; border-radius: 12px; padding: 6px 10px; }
+.psel select { flex: 1; min-width: 0; appearance: none; -webkit-appearance: none; background: transparent; border: 0; color: var(--fg); font: inherit; font-size: 15px; font-weight: 600; padding: 8px 28px 8px 0; cursor: pointer; }
+.psel select option { background: var(--panel); color: var(--fg); }
+.psel::after { content: '▾'; position: absolute; right: 14px; color: var(--muted); pointer-events: none; }
+.pcount { font-size: 12px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .ptab { flex: none; display: flex; align-items: center; gap: 10px; min-width: 156px; max-width: 240px; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 9px 14px 9px 10px; cursor: pointer; }
 .ptab:hover { background: var(--panel-2); }
 .ptab[aria-pressed="true"] { border-color: var(--pc, var(--accent)); box-shadow: 0 0 0 1px var(--pc, var(--accent)) inset; background: var(--panel-2); }
@@ -753,13 +759,14 @@ function renderTabs(inR, days) {
   var by = {}; inR.forEach(function (e) { add(by[e.page] || (by[e.page] = Z()), e); });
   var tot = agg(inR), tm = met(tot, days), mainCur = CUR;
   CUR = pageCurs()[0] || 'PHP';
-  var h = '<button class="ptab" type="button" data-act="pagetab" data-page="__all" aria-pressed="' + (S.page === 'all') + '" style="--pc:var(--accent)"><span class="avatar" style="--pc:var(--accent)">' + GRID + '</span><span class="tt"><b>Overview</b><small>' + kfmt(tot.spend) + ' · ' + xr(tm.roas) + '</small></span></button>';
+  var opt = '<option value="__all"' + (S.page === 'all' ? ' selected' : '') + '>Overview (all pages) — ' + esc(kfmt(tot.spend)) + ' · ' + esc(xr(tm.roas)) + '</option>';
   allPages().forEach(function (n) {
     var x = by[n] || Z(), mm = met(x, days); CUR = curOf(n);
-    h += '<button class="ptab" type="button" data-act="pagetab" data-page="' + esc(n) + '" aria-pressed="' + (S.page === n) + '" style="--pc:' + pageColor(n) + '">' + avatar(n) + '<span class="tt"><b>' + esc(n) + '</b><small>' + kfmt(x.spend) + ' · ' + xr(mm.roas) + '</small></span></button>';
+    opt += '<option value="' + esc(n) + '"' + (S.page === n ? ' selected' : '') + '>' + esc(n) + ' — ' + esc(kfmt(x.spend)) + ' · ' + esc(xr(mm.roas)) + '</option>';
   });
-  CUR = mainCur;
-  $('#pageTabs').innerHTML = h + '<button class="ptab add" type="button" data-act="newpage">+ Page</button>';
+  var cur = S.page === 'all' ? '<span class="avatar" style="--pc:var(--accent)">' + GRID + '</span>' : avatar(S.page);
+  var h = '<div class="psel" style="--pc:' + (S.page === 'all' ? 'var(--accent)' : pageColor(S.page)) + '">' + cur + '<label class="sr" for="pageSel">Page</label><select id="pageSel" aria-label="Choose a page">' + opt + '</select></div>';
+  $('#pageTabs').innerHTML = h + '<button class="ptab add" type="button" data-act="newpage">+ Page</button><span class="pcount muted">' + allPages().length + ' pages</span>';
 }
 
 function render() {
@@ -1269,6 +1276,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { 
 $('#mform').addEventListener('submit', function (ev) { ev.preventDefault(); if (!mBusy) runMeta(); });
 $('#mCancel').addEventListener('click', closeMeta);
 $('#m-page').addEventListener('change', function () { $('#mNewRow').hidden = this.value !== '__new'; if (this.value === '__new') $('#m-newpage').focus(); });
+document.addEventListener('change', function (ev) { if (ev.target && ev.target.id === 'pageSel') { var v = ev.target.value; S.page = v === '__all' ? 'all' : v; S.delPageArm = null; S.acct = 'all'; S.camp = 'all'; S.anim = true; savePrefs(); render(); } });
 $('#fAcct').addEventListener('change', function () { S.acct = this.value; S.camp = 'all'; S.anim = true; render(); });
 $('#fCamp').addEventListener('change', function () { S.camp = this.value; S.anim = true; render(); });
 ['f-acct', 'f-camp'].forEach(function (k) { $('#' + k).addEventListener('change', lookupExisting); });
