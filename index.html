@@ -86,6 +86,12 @@ h1 { font-size: 21px; } h2 { font-size: 15px; }
 
 /* page tabs: each page is its own dashboard */
 .ptabs { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 2px 2px 8px; margin: 0 -2px 6px; }
+.ftabs { display: flex; gap: 6px; margin: 4px 0 14px; border-bottom: 1px solid var(--line); }
+.ftab { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); font: inherit; font-weight: 600; padding: 8px 12px; cursor: pointer; margin-bottom: -1px; }
+.ftab[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+.fgrid[data-tab="s"] > [data-t] { display: none !important; }
+.fgrid[data-tab="g"] > :not([data-t="g"]), .fgrid[data-tab="m"] > :not([data-t="m"]) { display: none !important; }
+#ageBox .legend { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
 .psel { position: relative; display: flex; align-items: center; gap: 10px; flex: 1 1 320px; max-width: 520px; background: var(--panel); border: 1px solid var(--pc, var(--line)); box-shadow: 0 0 0 1px var(--pc, transparent) inset; border-radius: 12px; padding: 6px 10px; }
 .psel select { flex: 1; min-width: 0; appearance: none; -webkit-appearance: none; background: transparent; border: 0; color: var(--fg); font: inherit; font-size: 15px; font-weight: 600; padding: 8px 28px 8px 0; cursor: pointer; }
 .psel select option { background: var(--panel); color: var(--fg); }
@@ -354,42 +360,46 @@ tbody tr { transition: background .15s; } tbody tr:hover { background: var(--hov
   <form class="sheet" id="form" role="dialog" aria-modal="true" aria-labelledby="formTitle" novalidate>
     <h2 id="formTitle">New entry</h2>
     <div class="hint" id="fHint"></div>
-    <div class="fgrid">
+    <div class="ftabs" role="tablist">
+      <button type="button" role="tab" class="ftab" data-ftab="s" aria-selected="true">Sales</button>
+      <button type="button" role="tab" class="ftab" data-ftab="g" aria-selected="false">Gender &amp; age</button>
+      <button type="button" role="tab" class="ftab" data-ftab="m" aria-selected="false">More (optional)</button>
+    </div>
+    <div class="fgrid" id="fgrid" data-tab="s">
       <div class="field"><label for="f-date">Date</label><input type="date" id="f-date" required></div>
       <div class="field"><label for="f-page">Page</label><select id="f-page"></select></div>
       <div class="field full" id="newPageRow" hidden><label for="f-newpage">New page name</label><input type="text" id="f-newpage" maxlength="60" placeholder="e.g. Main Page"></div>
-      <div class="field"><label for="f-acct">Ad account (optional)</label><input type="text" id="f-acct" maxlength="60" list="dlAcct" placeholder="e.g. Main Ad Account"></div>
-      <div class="field"><label for="f-camp">Campaign / ad name (optional)</label><input type="text" id="f-camp" maxlength="80" list="dlCamp" placeholder="e.g. UGC Video A"></div>
+      <div class="field" data-t="m"><label for="f-acct">Ad account (optional)</label><input type="text" id="f-acct" maxlength="60" list="dlAcct" placeholder="e.g. Main Ad Account"></div>
+      <div class="field" data-t="m"><label for="f-camp">Campaign / ad name (optional)</label><input type="text" id="f-camp" maxlength="80" list="dlCamp" placeholder="e.g. UGC Video A"></div>
       <datalist id="dlAcct"></datalist><datalist id="dlCamp"></datalist>
-      <div class="sec">Ads and sales</div>
       <div class="field"><label for="f-spend">Ad spend (<span class="cur">₱</span>)</label><input type="text" inputmode="decimal" id="f-spend" placeholder="0"></div>
-      <div class="field"><label for="f-sales">Sales from ads (<span class="cur">₱</span>)</label><input type="text" inputmode="decimal" id="f-sales" placeholder="0"></div>
+      <div class="field"><label for="f-sales">Gross sales (<span class="cur">₱</span>)</label><input type="text" inputmode="decimal" id="f-sales" placeholder="0"></div>
       <div class="field"><label for="f-msgs">Messages</label><input type="text" inputmode="numeric" id="f-msgs" placeholder="0"></div>
-      <div class="field"><label for="f-orders">Orders</label><input type="text" inputmode="numeric" id="f-orders" placeholder="0"></div>
-      <div class="field"><label for="f-imps">Impressions (optional)</label><input type="text" inputmode="numeric" id="f-imps" placeholder="0"></div>
-      <div class="field"><label for="f-clicks">Link clicks (optional)</label><input type="text" inputmode="numeric" id="f-clicks" placeholder="0"></div>
-      <div class="sec">RTS and costs</div>
-      <div class="field"><label for="f-rts">RTS / returned orders</label><input type="text" inputmode="numeric" id="f-rts" placeholder="0"></div>
-      <div class="field"><label for="f-canc">Cancelled orders</label><input type="text" inputmode="numeric" id="f-canc" placeholder="0"></div>
-      <div class="field"><label for="f-cogs">Product cost, total (<span class="cur">₱</span>)</label><input type="text" inputmode="decimal" id="f-cogs" placeholder="auto"></div>
-      <div class="field"><label for="f-ship">Shipping + COD fees, total (<span class="cur">₱</span>)</label><input type="text" inputmode="decimal" id="f-ship" placeholder="auto"></div>
-      <div class="hint full" id="fCostHint"></div>
-      <div class="sec">Gender at age</div>
-      <fieldset class="fieldset full"><legend>Buyer gender</legend>
+      <div class="field"><label for="f-orders">Purchase quantity (orders)</label><input type="text" inputmode="numeric" id="f-orders" placeholder="0"></div>
+      <div class="field" data-t="m"><label for="f-imps">Impressions (optional)</label><input type="text" inputmode="numeric" id="f-imps" placeholder="0"></div>
+      <div class="field" data-t="m"><label for="f-clicks">Link clicks (optional)</label><input type="text" inputmode="numeric" id="f-clicks" placeholder="0"></div>
+      <div class="sec" data-t="m">RTS and costs</div>
+      <div class="field" data-t="m"><label for="f-rts">RTS / returned orders</label><input type="text" inputmode="numeric" id="f-rts" placeholder="0"></div>
+      <div class="field" data-t="m"><label for="f-canc">Cancelled orders</label><input type="text" inputmode="numeric" id="f-canc" placeholder="0"></div>
+      <div class="field" data-t="m"><label for="f-cogs">Product cost, total (<span class="cur">₱</span>)</label><input type="text" inputmode="decimal" id="f-cogs" placeholder="auto"></div>
+      <div class="field" data-t="m"><label for="f-ship">Shipping + COD fees, total (<span class="cur">₱</span>)</label><input type="text" inputmode="decimal" id="f-ship" placeholder="auto"></div>
+      <div class="hint full" data-t="m" id="fCostHint"></div>
+      <div class="sec" data-t="g">Gender and age</div>
+      <fieldset class="fieldset full" data-t="g"><legend>Buyer gender</legend>
         <div class="three">
           <div class="field"><label for="f-bf">Female</label><input type="text" inputmode="numeric" id="f-bf" placeholder="0"></div>
           <div class="field"><label for="f-bm">Male</label><input type="text" inputmode="numeric" id="f-bm" placeholder="0"></div>
           <div class="field"><label for="f-bu">Unknown</label><input type="text" inputmode="numeric" id="f-bu" placeholder="0"></div>
         </div>
       </fieldset>
-      <fieldset class="fieldset full"><legend>Messager gender</legend>
+      <fieldset class="fieldset full" data-t="g"><legend>Messager gender</legend>
         <div class="three">
           <div class="field"><label for="f-mf">Female</label><input type="text" inputmode="numeric" id="f-mf" placeholder="0"></div>
           <div class="field"><label for="f-mm">Male</label><input type="text" inputmode="numeric" id="f-mm" placeholder="0"></div>
           <div class="field"><label for="f-mu">Unknown</label><input type="text" inputmode="numeric" id="f-mu" placeholder="0"></div>
         </div>
       </fieldset>
-      <details class="fieldset full" id="ageBox"><summary>Age of people who messaged (optional, filled by Meta import)</summary>
+      <div class="fieldset full" data-t="g" id="ageBox"><div class="legend">Age of people who messaged (optional)</div>
         <div class="six">
           <div class="field"><label for="f-a1">18–24</label><input type="text" inputmode="numeric" id="f-a1" placeholder="0"></div>
           <div class="field"><label for="f-a2">25–34</label><input type="text" inputmode="numeric" id="f-a2" placeholder="0"></div>
@@ -398,8 +408,8 @@ tbody tr { transition: background .15s; } tbody tr:hover { background: var(--hov
           <div class="field"><label for="f-a5">55–64</label><input type="text" inputmode="numeric" id="f-a5" placeholder="0"></div>
           <div class="field"><label for="f-a6">65+</label><input type="text" inputmode="numeric" id="f-a6" placeholder="0"></div>
         </div>
-      </details>
-      <div class="field full"><label for="f-notes">Notes (optional)</label><textarea id="f-notes" maxlength="300" placeholder="e.g. new creative, promo, budget change"></textarea></div>
+      </div>
+      <div class="field full" data-t="m"><label for="f-notes">Notes (optional)</label><textarea id="f-notes" maxlength="300" placeholder="e.g. new creative, promo, budget change"></textarea></div>
     </div>
     <div class="hint" id="fHint2"></div>
     <div class="err" id="fErr" role="alert"></div>
@@ -1021,7 +1031,7 @@ function fillForm(e) {
   FIELDS.forEach(function (k) { $('#f-' + k).value = e && e[k] ? e[k] : ''; });
   ['cogs', 'ship'].forEach(function (k) { $('#f-' + k).value = e && e[k] != null && e[k] !== '' ? e[k] : ''; });
   $('#f-notes').value = e && e.notes ? e.notes : '';
-  $('#ageBox').open = !!(e && (e.a1 || e.a2 || e.a3 || e.a4 || e.a5 || e.a6));
+  /* age box always visible on its tab */
   checkGender();
 }
 function costHint() {
@@ -1035,6 +1045,7 @@ function fillLists() {
   $('#dlCamp').innerHTML = u(S.entries.map(function (e) { return e.campaign; })).map(function (x) { return '<option value="' + esc(x) + '">'; }).join('');
 }
 function openForm(entry, openerEl) {
+  setFTab('s');
   opener = openerEl || document.activeElement;
   S.editId = entry ? entry.id : null; S.prefilled = null;
   $('#formTitle').textContent = entry ? 'Edit entry' : 'New entry';
@@ -1099,7 +1110,7 @@ async function submitForm(more) {
       var ps = allPages(), ni = (ps.indexOf(e.page) + 1) % ps.length, nxt = ps[ni] || e.page;
       S.editId = null; S.prefilled = null; $('#formTitle').textContent = 'New entry'; $('#fSaveMore').hidden = false; $('#fErr').textContent = ''; $('#fHint').textContent = '';
       if (ni === 0) $('#f-date').value = addDays(e.date, 1);
-      pageOptions(null, nxt); fillForm(null); lookupExisting(); $('#f-spend').focus();
+      pageOptions(null, nxt); fillForm(null); lookupExisting(); setFTab('s'); $('#f-spend').focus();
     } else closeForm();
     render();
   } catch (x) { $('#fErr').textContent = writeError(x); }
@@ -1276,6 +1287,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { 
 $('#mform').addEventListener('submit', function (ev) { ev.preventDefault(); if (!mBusy) runMeta(); });
 $('#mCancel').addEventListener('click', closeMeta);
 $('#m-page').addEventListener('change', function () { $('#mNewRow').hidden = this.value !== '__new'; if (this.value === '__new') $('#m-newpage').focus(); });
+function setFTab(t) { $('#fgrid').dataset.tab = t; Array.prototype.forEach.call(document.querySelectorAll('.ftab'), function (b) { b.setAttribute('aria-selected', String(b.dataset.ftab === t)); }); }
+document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('.ftab'); if (b) setFTab(b.dataset.ftab); });
 document.addEventListener('change', function (ev) { if (ev.target && ev.target.id === 'pageSel') { var v = ev.target.value; S.page = v === '__all' ? 'all' : v; S.delPageArm = null; S.acct = 'all'; S.camp = 'all'; S.anim = true; savePrefs(); render(); } });
 $('#fAcct').addEventListener('change', function () { S.acct = this.value; S.camp = 'all'; S.anim = true; render(); });
 $('#fCamp').addEventListener('change', function () { S.camp = this.value; S.anim = true; render(); });
