@@ -47,6 +47,15 @@ select, input, textarea { font: inherit; color: var(--fg); background: var(--pan
 .act:hover { color: var(--accent); }
 .star { background: none; border: 0; cursor: pointer; font-size: 16px; color: #444; padding: 4px; line-height: 1; }
 .star.on { color: var(--accent); }
+.dbtn { background: none; border: 1px dashed var(--line); color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.dbtn:hover { border-color: var(--ok); color: var(--ok); }
+.dbtn.on { background: rgba(62,207,142,.16); border: 1px solid rgba(62,207,142,.5); color: var(--ok); }
+.row.isdone .nm { color: var(--muted); }
+.row.isdone .av { opacity: .5; }
+.prog { margin-bottom: 12px; }
+.pt { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-bottom: 6px; }
+.pb { height: 6px; background: var(--panel-2); border-radius: 99px; overflow: hidden; }
+.pb i { display: block; height: 100%; background: var(--ok); transition: width .3s; }
 .more { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 14px; padding: 6px 8px; border-radius: 7px; transition: transform .15s; }
 .more:hover { background: var(--panel-2); color: var(--fg); }
 .row.open .more { transform: rotate(180deg); }
@@ -109,10 +118,11 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
   <div class="bar">
     <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" type="search" placeholder="Search name, client, act ID, handler…" aria-label="Search accounts" autocomplete="off"><kbd>/</kbd></label>
-    <select id="fStatus" aria-label="Status filter"><option value="">All status</option><option>Active</option><option>Paused</option><option>Restricted</option><option>Disabled</option></select>
+    <select id="fStatus" aria-label="Status filter"><option value="">All status</option><option>Active</option><option>Paused</option><option>Restricted</option><option>Disabled</option><option value="todo">Not done today</option><option value="done">Done today</option></select>
     <select id="sort" aria-label="Sort"><option value="name">A–Z</option><option value="recent">Recently opened</option><option value="updated">Recently edited</option></select>
   </div>
   <div class="chips" id="clients" style="margin-bottom:14px"></div>
+  <div class="prog" id="prog"></div>
   <div class="count" id="count"></div>
   <div class="grid" id="grid"></div>
   <div id="emptyBox"></div>
@@ -189,6 +199,9 @@ function linkLabel(k, i) {
   return 'Link ' + (i + 1);
 }
 function isAM(k) { return /adsmanager|ads_manager/.test(k.u); }
+function today() { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } }
+function isDone(a) { return a.done === today(); }
+var DAY = today(); setInterval(function () { if (today() !== DAY) { DAY = today(); render(); toast('New day: all accounts reset to not done'); } }, 30000);
 function allLinks(a) { var l = (a.links || []).concat(autoLinks(a)); return l.filter(isAM).concat(l.filter(function (k) { return !isAM(k); })); }
 
 /* ---------- data (Supabase meta row 'accounts') ---------- */
@@ -196,6 +209,7 @@ function chk(r) { if (r.error) throw r.error; return r; }
 async function fetchList() {
   var r = chk(await SB.from('meta').select('key,data'));
   var row = r.data.filter(function (x) { return x.key === KEY; })[0];
+  S.hasRow = !!row;
   return ((row && row.data && row.data.list) || []).slice();
 }
 async function mutate(fn) {
@@ -210,7 +224,7 @@ function filtered() {
   var q = S.q.toLowerCase().trim();
   var l = S.list.filter(function (a) {
     if (S.client && (a.client || '—') !== S.client) return false;
-    if (S.status && (a.status || 'Active') !== S.status) return false;
+    if (S.status === 'todo') { if (isDone(a)) return false; } else if (S.status === 'done') { if (!isDone(a)) return false; } else if (S.status && (a.status || 'Active') !== S.status) return false;
     if (!q) return true;
     return [a.name, a.client, a.act, a.handler, a.notes].concat((a.links || []).map(function (k) { return k.l + ' ' + k.u; })).join(' ').toLowerCase().indexOf(q) >= 0;
   });
@@ -228,7 +242,8 @@ function render() {
   if (S.client && !clients[S.client]) S.client = '';
   $('#clients').innerHTML = names.length > 1 ? '<button class="chip' + (S.client ? '' : ' on') + '" data-client="">All · ' + S.list.length + '</button>' + names.map(function (c) { return '<button class="chip' + (S.client === c ? ' on' : '') + '" data-client="' + esc(c) + '">' + esc(c === '—' ? 'No client' : c) + ' · ' + clients[c] + '</button>'; }).join('') : '';
   $('#clientList').innerHTML = names.filter(function (c) { return c !== '—'; }).map(function (c) { return '<option value="' + esc(c) + '">'; }).join('');
-  var l = filtered();
+  var l = filtered(), nd = S.list.filter(isDone).length, tot = S.list.length;
+  $('#prog').innerHTML = S.loaded && tot ? '<div class="pt"><b>' + nd + ' / ' + tot + '</b> done today' + (nd === tot ? ' 🎉' : '') + '<span class="sub"> · resets 12:00 AM</span>' + (nd ? '<button class="glink" type="button" data-act="resetdone" style="margin-left:auto">Reset all</button>' : '') + '</div><div class="pb"><i style="width:' + Math.round(nd / tot * 100) + '%"></i></div>' : '';
   $('#count').textContent = S.loaded && S.list.length ? (l.length === S.list.length ? S.list.length + ' accounts' : l.length + ' of ' + S.list.length + ' accounts') : '';
   var groups = {}, order = [];
   l.forEach(function (a) { var g = a.pin ? '★ Pinned' : (a.client || 'No client'); if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(a); });
@@ -245,13 +260,15 @@ function render() {
 function card(a) {
   var ls = allLinks(a), main = ls[0], st = a.status || 'Active';
   var rest = ls.slice(1).map(function (k, i) { return '<a class="btn sm" data-open="' + a.id + '" href="' + esc(k.u) + '" target="_blank" rel="noopener noreferrer">' + esc(linkLabel(k, i + 1)) + ' ↗</a>'; }).join('');
-  return '<div class="row' + (S.openRow === a.id ? ' open' : '') + '">' +
+  var dn = isDone(a);
+  return '<div class="row' + (S.openRow === a.id ? ' open' : '') + (dn ? ' isdone' : '') + '">' +
     '<div class="rh"><button class="star' + (a.pin ? ' on' : '') + '" type="button" data-pin="' + a.id + '" aria-label="' + (a.pin ? 'Unpin' : 'Pin to top') + '" title="' + (a.pin ? 'Unpin' : 'Pin to top') + '">★</button>' +
     '<div class="av" style="background:' + colorOf(a.client || a.name) + '">' + esc(initials(a.name)) + '</div>' +
     '<span class="dot ' + esc(st) + '" title="' + esc(st) + '"></span>' +
     '<div class="nm" title="' + esc(a.name) + '">' + esc(a.name) + '</div>' +
     (a.act ? '<button class="act" type="button" data-copy="' + esc(a.act) + '" title="Copy ad account ID">' + esc(a.act) + '</button>' : '') +
     (main ? '<a class="btn primary sm" data-open="' + a.id + '" href="' + esc(main.u) + '" target="_blank" rel="noopener noreferrer" title="' + esc(main.u) + '">Open ↗</a>' : '<button class="btn sm" type="button" data-edit="' + a.id + '">Add link</button>') +
+    '<button class="dbtn' + (dn ? ' on' : '') + '" type="button" data-done="' + a.id + '" aria-pressed="' + dn + '" title="' + (dn ? 'Done today' + (a.doneBy ? ' by ' + esc(a.doneBy) : '') + '. Click to undo' : 'Mark done for today') + '">' + (dn ? '✓ Done' : 'Done?') + '</button>' +
     '<button class="more" type="button" data-more="' + a.id + '" aria-expanded="' + (S.openRow === a.id) + '" aria-label="More for ' + esc(a.name) + '">▾</button></div>' +
     '<div class="rd"><div class="links">' + rest + '<button class="btn sm ghost" type="button" data-copylinks="' + a.id + '">Copy links</button><button class="btn sm ghost" type="button" data-edit="' + a.id + '">Edit</button></div>' +
     '<div class="info"><span>' + esc(st) + '</span>' + (a.client ? '<span>Client: ' + esc(a.client) + '</span>' : '') + (a.handler ? '<span>Handler: ' + esc(a.handler) + '</span>' : '') + (a.act ? '<span>ID: ' + esc(a.act) + '</span>' : '') + '</div>' +
@@ -344,17 +361,17 @@ $('#fPaste').addEventListener('submit', async function (ev) {
   try { await mutate(function (cur) { res = mergeRows(cur, rows); return res.list; }); $('#dlgPaste').close(); toast(res.added + ' added, ' + res.updated + ' updated'); }
   catch (e) { $('#pErr').textContent = saveErr(e); }
 });
-async function pullTracker() {
+async function pullTracker(auto) {
   try {
     var r = chk(await SB.from('meta').select('key,data'));
     var row = r.data.filter(function (x) { return x.key === 'pagecfg'; })[0], cfg = (row && row.data && row.data.cfg) || {};
     var rows = Object.keys(cfg).filter(function (p) { return (cfg[p].links || []).length; }).map(function (p) {
-      var ls = cfg[p].links; return { name: p, act: ls.map(function (k) { return actOf(k.u); }).filter(Boolean)[0] || '', client: '', handler: '', notes: cfg[p].cur && cfg[p].cur !== 'PHP' ? 'Currency: ' + cfg[p].cur : '', links: ls.map(function (k) { return k.l ? { l: k.l, u: k.u } : { u: k.u }; }) };
+      var ls = cfg[p].links; return { name: p, act: ls.map(function (k) { return actOf(k.u); }).filter(Boolean)[0] || '', client: ({ AED: 'UAE', SAR: 'Saudi' })[cfg[p].cur] || 'Other', handler: '', notes: cfg[p].cur && cfg[p].cur !== 'PHP' ? 'Currency: ' + cfg[p].cur : '', links: ls.map(function (k) { return k.l ? { l: k.l, u: k.u } : { u: k.u }; }) };
     });
-    if (!rows.length) { toast('No links saved in the Ads Tracker yet'); return; }
+    if (!rows.length) { if (!auto) toast('No links saved in the Ads Tracker yet'); return; }
     var res; await mutate(function (cur) { res = mergeRows(cur, rows); return res.list; });
     if ($('#dlgPaste').open) $('#dlgPaste').close();
-    toast('From Ads Tracker: ' + res.added + ' added, ' + res.updated + ' updated');
+    toast((auto ? 'Loaded from Ads Tracker: ' : 'From Ads Tracker: ') + res.added + ' added, ' + res.updated + ' updated');
   } catch (e) { toast(saveErr(e)); }
 }
 $('#pTracker').addEventListener('click', pullTracker);
@@ -373,8 +390,10 @@ document.addEventListener('keydown', function (e) {
 });
 function markOpened(id) { OPENED[id] = Date.now(); try { localStorage.setItem('aah.opened', JSON.stringify(OPENED)); } catch (e) {} if (S.sort === 'recent') setTimeout(render, 300); }
 document.addEventListener('click', async function (e) {
-  var t = e.target.closest('[data-more],[data-open],[data-copy],[data-pin],[data-edit],[data-copylinks],[data-client],[data-act]'); if (!t) return;
+  var t = e.target.closest('[data-done],[data-more],[data-open],[data-copy],[data-pin],[data-edit],[data-copylinks],[data-client],[data-act]'); if (!t) return;
   if (t.dataset.open) return markOpened(t.dataset.open);
+  if (t.dataset.done) { var did = t.dataset.done, me = $('#who').textContent; try { await mutate(function (cur) { return cur.map(function (x) { if (x.id !== did) return x; var y = Object.assign({}, x); if (isDone(x)) { delete y.done; delete y.doneBy; } else { y.done = today(); y.doneBy = me; } return y; }); }); } catch (x) { toast(saveErr(x)); } return; }
+  if (t.dataset.act === 'resetdone') { if (!confirm('Mark all accounts as not done?')) return; try { await mutate(function (cur) { return cur.map(function (x) { var y = Object.assign({}, x); delete y.done; delete y.doneBy; return y; }); }); } catch (x) { toast(saveErr(x)); } return; }
   if (t.dataset.more) { S.openRow = S.openRow === t.dataset.more ? null : t.dataset.more; render(); return; }
   if (t.dataset.copy) { try { await navigator.clipboard.writeText(t.dataset.copy); toast('Copied ' + t.dataset.copy); } catch (x) { toast('Copy failed'); } return; }
   if (t.dataset.copylinks) { var a = S.list.filter(function (x) { return x.id === t.dataset.copylinks; })[0]; var txt = a.name + (a.act ? ' (act ' + a.act + ')' : '') + '\n' + allLinks(a).map(function (k, i) { return linkLabel(k, i) + ': ' + k.u; }).join('\n'); try { await navigator.clipboard.writeText(txt); toast('Links copied'); } catch (x) { toast('Copy failed'); } return; }
@@ -397,6 +416,7 @@ async function start(session) {
   if (started) return; started = true;
   try { S.list = await fetchList(); } catch (e) { S.err = e; }
   S.loaded = true; render();
+  if (!S.err && !S.hasRow) pullTracker(true);
   SB.channel('accounts').on('postgres_changes', { event: '*', schema: 'public', table: 'meta' }, function (p) {
     var x = p.new || {}; if (x.key === KEY) { S.list = ((x.data || {}).list || []).slice(); render(); }
   }).subscribe(function () {});
