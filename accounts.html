@@ -4,7 +4,6 @@
 <title>Ad Accounts Hub</title><meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <style>
 :root { color-scheme: dark; --bg:#09090b; --panel:#141417; --panel-2:#1c1c21; --line:#2a2a31; --fg:#f4f4f6; --muted:#9a9aa5; --accent:#f5c33b; --ink:#1a1400; --ok:#3ecf8e; --warn:#f5a524; --bad:#f2555a; }
 * { box-sizing: border-box; }
@@ -94,8 +93,8 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
     <div class="logo">A</div>
     <div><h1>Ad Accounts Hub</h1><div class="sub">Click Open ↗ to jump to the ad account · ▾ for more</div></div>
     <div class="sp"></div>
-        <a class="btn ghost" href="./">← Ads Tracker</a>
-    <button class="btn" id="btnPaste" type="button">Paste from Excel</button>
+            <button class="btn" id="btnPaste" type="button">Paste from Excel</button>
+    <button class="btn" id="btnShare" type="button" title="Copy a link that carries this whole list">Share link</button>
     <button class="btn" id="btnExport" type="button">Export CSV</button>
     <button class="btn primary" id="btnAdd" type="button">+ Add account</button>
     <button class="btn ghost" id="btnMe" type="button" title="Your name shows on the accounts you mark Done">You: <span id="meName">set name</span></button>
@@ -148,7 +147,6 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 
 <script>
 var $ = function (s) { return document.querySelector(s); };
-var SB = window.supabase ? window.supabase.createClient('https://wukrzlrdsvamjmfwiarg.supabase.co', 'sb_publishable_qDjuSOCgHJLKa_jKetpVKA_VcxHOJhN') : null;
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 var KEY = 'accounts', S = { list: [], q: '', client: '', status: '', sort: lsGet('aah.sort') || 'name', editing: null, loaded: false, err: null };
@@ -192,20 +190,45 @@ function isDone(a) { return a.done === today(); }
 var DAY = today(); setInterval(function () { if (today() !== DAY) { DAY = today(); render(); toast('New day: all accounts reset to not done'); } }, 30000);
 function allLinks(a) { var l = (a.links || []).concat(autoLinks(a)); return l.filter(isAM).concat(l.filter(function (k) { return !isAM(k); })); }
 
-/* ---------- data (Supabase meta row 'accounts') ---------- */
-function chk(r) { if (r.error) throw r.error; return r; }
-async function fetchList() {
-  var r = chk(await SB.from('meta').select('key,data'));
-  var row = r.data.filter(function (x) { return x.key === KEY; })[0];
-  S.hasRow = !!row;
-  return ((row && row.data && row.data.list) || []).slice();
-}
+/* ---------- data (saved in this browser; the list travels inside the share link) ---------- */
+var LS = 'aah.list';
+async function fetchList() { try { return JSON.parse(lsGet(LS) || '[]'); } catch (e) { return []; } }
 async function mutate(fn) {
-  var cur = await fetchList(); var next = fn(cur);
-  chk(await SB.from('meta').upsert({ key: KEY, data: { list: next } }));
+  var next = fn(await fetchList());
+  try { localStorage.setItem(LS, JSON.stringify(next)); } catch (e) { throw { message: 'storage' }; }
   S.list = next; render();
 }
-function saveErr(e) { var m = (e && e.message) || ''; if (/row-level|permission|JWT|expired/i.test(m)) return 'Not saved: the Hub is not open yet (Supabase setting). Tell Del.'; if (/fetch|network/i.test(m)) return 'No connection. Try again.'; return 'Not saved. Try again.'; }
+function saveErr(e) { return 'Not saved: this browser blocks saving (private mode?).'; }
+function b64u(bytes) { var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function unb64u(t) { var s = atob(t.replace(/-/g, '+').replace(/_/g, '/')); var b = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
+async function pack(obj) {
+  var raw = new TextEncoder().encode(JSON.stringify(obj));
+  var out = await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
+  return b64u(new Uint8Array(out));
+}
+async function unpack(t) {
+  var out = await new Response(new Blob([unb64u(t)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  return JSON.parse(out);
+}
+async function shareLink() {
+  var list = S.list.map(function (a) { var y = Object.assign({}, a); delete y.done; delete y.doneBy; delete y.pin; return y; });
+  var url = location.origin + location.pathname + '#d=' + await pack(list);
+  try { await navigator.clipboard.writeText(url); toast('Link copied. Send it to the team or bookmark it.'); } catch (e) { prompt('Copy this link:', url); }
+}
+async function importFromHash() {
+  var m = location.hash.match(/#d=([A-Za-z0-9_-]+)/); if (!m) return;
+  try {
+    var rows = await unpack(m[1]); var res;
+    await mutate(function (cur) {
+      if (!cur.length) { res = { added: rows.length, updated: 0 }; return rows; }
+      var byId = {}; cur.forEach(function (x) { byId[x.id] = x; }); var added = 0, updated = 0;
+      rows.forEach(function (r) { var x = byId[r.id]; if (x) { Object.assign(x, r, { done: x.done, doneBy: x.doneBy, pin: x.pin }); updated++; } else { cur.push(r); added++; } });
+      res = { added: added, updated: updated }; return cur;
+    });
+    toast('Loaded from link: ' + res.added + ' added' + (res.updated ? ', ' + res.updated + ' updated' : ''));
+  } catch (e) { toast('This link looks broken. Ask for a new one.'); }
+  history.replaceState(null, '', location.pathname);
+}
 
 /* ---------- render ---------- */
 function filtered() {
@@ -241,7 +264,7 @@ function render() {
   var e = '';
   if (!S.loaded) e = '<div class="empty">Loading…</div>';
   else if (S.err) e = '<div class="empty"><h2>Couldn’t load</h2>' + esc(saveErr(S.err)) + '<div class="row"><button class="btn" onclick="location.reload()">Reload</button></div></div>';
-  else if (!S.list.length) e = '<div class="empty"><h2>No ad accounts yet</h2>Add them one by one or paste your Excel rows.<div class="row"><button class="btn primary" data-act="add">+ Add account</button><button class="btn" data-act="paste">Paste from Excel</button></div></div>';
+  else if (!S.list.length) e = '<div class="empty"><h2>No ad accounts yet</h2>Add them one by one, paste your Excel rows, or open a Share link from the team.<div class="row"><button class="btn primary" data-act="add">+ Add account</button><button class="btn" data-act="paste">Paste from Excel</button></div></div>';
   else if (!l.length) e = '<div class="empty">No account matches “' + esc(S.q) + '”.</div>';
   $('#emptyBox').innerHTML = e;
 }
@@ -349,19 +372,6 @@ $('#fPaste').addEventListener('submit', async function (ev) {
   try { await mutate(function (cur) { res = mergeRows(cur, rows); return res.list; }); $('#dlgPaste').close(); toast(res.added + ' added, ' + res.updated + ' updated'); }
   catch (e) { $('#pErr').textContent = saveErr(e); }
 });
-async function pullTracker(auto) {
-  try {
-    var r = chk(await SB.from('meta').select('key,data'));
-    var row = r.data.filter(function (x) { return x.key === 'pagecfg'; })[0], cfg = (row && row.data && row.data.cfg) || {};
-    var rows = Object.keys(cfg).filter(function (p) { return (cfg[p].links || []).length; }).map(function (p) {
-      var ls = cfg[p].links; return { name: p, act: ls.map(function (k) { return actOf(k.u); }).filter(Boolean)[0] || '', client: ({ AED: 'UAE', SAR: 'Saudi' })[cfg[p].cur] || 'Other', handler: '', notes: cfg[p].cur && cfg[p].cur !== 'PHP' ? 'Currency: ' + cfg[p].cur : '', links: ls.map(function (k) { return k.l ? { l: k.l, u: k.u } : { u: k.u }; }) };
-    });
-    if (!rows.length) { if (!auto) toast('No links saved in the Ads Tracker yet'); return; }
-    var res; await mutate(function (cur) { res = mergeRows(cur, rows); return res.list; });
-    if ($('#dlgPaste').open) $('#dlgPaste').close();
-    toast((auto ? 'Loaded from Ads Tracker: ' : 'From Ads Tracker: ') + res.added + ' added, ' + res.updated + ' updated');
-  } catch (e) { toast(saveErr(e)); }
-}
 
 /* ---------- events ---------- */
 function openPaste() { $('#p-txt').value = ''; $('#pPrev').textContent = ''; $('#pErr').textContent = ''; $('#dlgPaste').showModal(); $('#p-txt').focus(); }
@@ -387,7 +397,7 @@ document.addEventListener('click', async function (e) {
   if (t.dataset.edit) return openDlg(S.list.filter(function (x) { return x.id === t.dataset.edit; })[0]);
   if ('client' in t.dataset) { S.client = t.dataset.client; render(); return; }
   if (t.dataset.pin) { var id = t.dataset.pin; try { await mutate(function (cur) { return cur.map(function (x) { return x.id === id ? Object.assign({}, x, { pin: !x.pin }) : x; }); }); } catch (x) { toast(saveErr(x)); } return; }
-  if (t.dataset.act === 'add') openDlg(null); else if (t.dataset.act === 'paste') openPaste(); else if (t.dataset.act === 'tracker') pullTracker();
+  if (t.dataset.act === 'add') openDlg(null); else if (t.dataset.act === 'paste') openPaste(); 
 });
 $('#btnExport').addEventListener('click', function () {
   var q = function (s) { return '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"'; };
@@ -395,23 +405,16 @@ $('#btnExport').addEventListener('click', function () {
   var el = document.createElement('a'); el.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); el.download = 'ad-accounts.csv'; document.body.appendChild(el); el.click(); el.remove();
 });
 
-/* ---------- start (no login: the Hub row is open to anyone with the link) ---------- */
-var started = false;
-async function start() {
-  if (started) return; started = true;
-  $('#meName').textContent = myName() || 'set name';
-  try { S.list = await fetchList(); } catch (e) { S.err = e; }
-  S.loaded = true; render();
-  SB.channel('accounts').on('postgres_changes', { event: '*', schema: 'public', table: 'meta' }, function (p) {
-    var x = p.new || {}; if (x.key === KEY) { S.list = ((x.data || {}).list || []).slice(); render(); }
-  }).subscribe(function () {});
-}
+/* ---------- start ---------- */
 async function init() {
-  render();
-  if (!SB) { S.err = { message: 'fetch' }; S.loaded = true; render(); return; }
-  start();
+  $('#meName').textContent = myName() || 'set name';
+  S.list = await fetchList(); S.loaded = true; render();
+  await importFromHash();
+  window.addEventListener('storage', function (e) { if (e.key === LS) fetchList().then(function (l) { S.list = l; render(); }); });
+  window.addEventListener('hashchange', importFromHash);
 }
 $('#btnMe').addEventListener('click', askName);
+$('#btnShare').addEventListener('click', shareLink);
 init();
 </script>
 </body></html>
