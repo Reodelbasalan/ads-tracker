@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ad Accounts Hub</title><meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<style>
+:root { color-scheme: dark; --bg:#09090b; --panel:#141417; --panel-2:#1c1c21; --line:#2a2a31; --fg:#f4f4f6; --muted:#9a9aa5; --accent:#f5c33b; --ink:#1a1400; --ok:#3ecf8e; --warn:#f5a524; --bad:#f2555a; }
+* { box-sizing: border-box; }
+body { margin:0; background: radial-gradient(1200px 500px at 10% -10%, rgba(245,195,59,.07), transparent), var(--bg); color: var(--fg); font: 14px/1.45 Inter, -apple-system, Segoe UI, sans-serif; min-height: 100vh; }
+[hidden] { display: none !important; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 20px 16px 60px; }
+header.top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.logo { width: 34px; height: 34px; border-radius: 9px; background: var(--accent); display: grid; place-items: center; color: var(--ink); font-weight: 800; }
+h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
+.sub { color: var(--muted); font-size: 12px; }
+.sp { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel-2); color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.btn:hover { border-color: #444; }
+.btn.primary { background: var(--accent); color: var(--ink); border-color: var(--accent); }
+.btn.sm { padding: 5px 9px; font-size: 12px; border-radius: 7px; }
+.btn.ghost { background: none; }
+.btn.danger { color: var(--bad); }
+.btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+.search { flex: 1 1 280px; position: relative; }
+.search input { width: 100%; padding: 11px 14px 11px 38px; border-radius: 11px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); font: inherit; font-size: 15px; }
+.search svg { position: absolute; left: 12px; top: 12px; opacity: .55; }
+.search kbd { position: absolute; right: 10px; top: 10px; font: 11px Inter; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 2px 6px; }
+select, input, textarea { font: inherit; color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.chip.on { background: var(--accent); color: var(--ink); border-color: var(--accent); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.card.pin { border-color: rgba(245,195,59,.45); }
+.ch { display: flex; gap: 10px; align-items: flex-start; }
+.av { width: 38px; height: 38px; border-radius: 10px; flex: none; display: grid; place-items: center; font-weight: 800; color: #111; }
+.nm { font-weight: 700; font-size: 15px; line-height: 1.25; word-break: break-word; }
+.meta { color: var(--muted); font-size: 12px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
+.act { font-family: ui-monospace, Consolas, monospace; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; cursor: pointer; color: var(--fg); font-size: 11.5px; }
+.act:hover { border-color: var(--accent); }
+.st { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.st.Active { background: rgba(62,207,142,.15); color: var(--ok); }
+.st.Paused { background: rgba(245,165,36,.15); color: var(--warn); }
+.st.Disabled, .st.Restricted { background: rgba(242,85,90,.15); color: var(--bad); }
+.star { background: none; border: 0; cursor: pointer; font-size: 18px; color: #555; padding: 0 2px; line-height: 1; margin-left: auto; }
+.star.on { color: var(--accent); }
+.links { display: flex; gap: 6px; flex-wrap: wrap; }
+.links a.main { flex: 1 1 100%; justify-content: center; }
+.notes { color: var(--muted); font-size: 12.5px; white-space: pre-wrap; border-top: 1px dashed var(--line); padding-top: 8px; }
+.cf { display: flex; gap: 6px; justify-content: flex-end; margin-top: auto; }
+.empty { text-align: center; padding: 50px 20px; color: var(--muted); border: 1px dashed var(--line); border-radius: 14px; }
+.empty h2 { color: var(--fg); margin: 0 0 6px; font-size: 18px; }
+.empty .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+dialog { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 16px; padding: 0; width: min(560px, 94vw); }
+dialog::backdrop { background: rgba(0,0,0,.6); }
+.dh { padding: 16px 18px 0; display: flex; align-items: center; }
+.dh h2 { margin: 0; font-size: 17px; }
+.db { padding: 14px 18px; display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+.db .full { grid-column: 1 / -1; }
+.f label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+.f input, .f select, .f textarea { width: 100%; }
+.hint { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+.err { color: var(--bad); font-size: 13px; min-height: 1em; }
+.df { padding: 0 18px 16px; display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--fg); color: #111; padding: 10px 16px; border-radius: 10px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.4); z-index: 99; }
+.gate { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px; background: var(--bg); }
+.gate .box { width: 100%; max-width: 380px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 28px; display: grid; gap: 10px; }
+.gate h2 { margin: 6px 0 0; }
+.gate p { margin: 0 0 6px; color: var(--muted); }
+.glink { background: none; border: 0; color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; }
+.count { color: var(--muted); font-size: 12px; margin: -6px 0 10px; }
+@media (max-width: 560px) { .db { grid-template-columns: 1fr; } .search kbd { display: none; } }
+</style></head><body>
+
+<div class="gate" id="gate" hidden>
+  <form class="box" id="gform">
+    <div class="logo">A</div>
+    <h2>Ad Accounts Hub</h2>
+    <p>Team only. Same login as the Ads Tracker.</p>
+    <input id="g-email" type="email" autocomplete="username" required placeholder="you@email.com" aria-label="Email">
+    <input id="g-pass" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
+    <button class="btn primary" id="gSend" type="submit" style="justify-content:center">Log in</button>
+    <button class="glink" id="gLink" type="button">No password yet? Email me a login link</button>
+    <div class="sub" id="gMsg" role="status" aria-live="polite"></div>
+  </form>
+</div>
+
+<div class="wrap">
+  <header class="top">
+    <div class="logo">A</div>
+    <div><h1>Ad Accounts Hub</h1><div class="sub">All ad account links in one place · click to open</div></div>
+    <div class="sp"></div>
+    <span class="sub" id="who"></span>
+    <a class="btn ghost" href="./">← Ads Tracker</a>
+    <button class="btn" id="btnPaste" type="button">Paste from Excel</button>
+    <button class="btn" id="btnExport" type="button">Export CSV</button>
+    <button class="btn primary" id="btnAdd" type="button">+ Add account</button>
+    <button class="btn ghost" id="btnOut" type="button">Sign out</button>
+  </header>
+
+  <div class="bar">
+    <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search name, client, act ID, handler…" aria-label="Search accounts" autocomplete="off"><kbd>/</kbd></label>
+    <select id="fStatus" aria-label="Status filter"><option value="">All status</option><option>Active</option><option>Paused</option><option>Restricted</option><option>Disabled</option></select>
+    <select id="sort" aria-label="Sort"><option value="name">A–Z</option><option value="recent">Recently opened</option><option value="updated">Recently edited</option></select>
+  </div>
+  <div class="chips" id="clients" style="margin-bottom:14px"></div>
+  <div class="count" id="count"></div>
+  <div class="grid" id="grid"></div>
+  <div id="emptyBox"></div>
+</div>
+
+<dialog id="dlg">
+  <form id="fAcc" method="dialog">
+    <div class="dh"><h2 id="dTitle">Add account</h2></div>
+    <div class="db">
+      <div class="f full"><label for="a-name">Account / page name *</label><input id="a-name" required placeholder="e.g. Ureshii UAE"></div>
+      <div class="f"><label for="a-client">Client / brand</label><input id="a-client" list="clientList" placeholder="e.g. IBD"><datalist id="clientList"></datalist></div>
+      <div class="f"><label for="a-act">Ad account ID</label><input id="a-act" inputmode="numeric" placeholder="act_123… or 123…"></div>
+      <div class="f"><label for="a-status">Status</label><select id="a-status"><option>Active</option><option>Paused</option><option>Restricted</option><option>Disabled</option></select></div>
+      <div class="f"><label for="a-handler">Handler</label><input id="a-handler" placeholder="Who runs it"></div>
+      <div class="f full"><label for="a-links">Links (one per line)</label><textarea id="a-links" rows="4" placeholder="https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=…&#10;Page | https://facebook.com/…&#10;Pixel | https://business.facebook.com/events_manager2/…"></textarea>
+        <div class="hint">Optional label before “|”. Paste only the ID above and the Ads Manager + Billing buttons are made for you.</div></div>
+      <div class="f full"><label for="a-notes">Notes</label><textarea id="a-notes" rows="2" placeholder="BM name, currency, spending limit, reminders…"></textarea></div>
+      <div class="err full" id="aErr" role="alert"></div>
+    </div>
+    <div class="df"><button class="btn danger ghost" id="aDel" type="button">Delete</button><div class="sp"></div><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" id="aSave" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgPaste">
+  <form id="fPaste" method="dialog">
+    <div class="dh"><h2>Paste from Excel / Sheets</h2></div>
+    <div class="db">
+      <div class="f full"><label for="p-txt">Copy your rows in Excel, then paste here</label>
+        <textarea id="p-txt" rows="9" placeholder="Name	Link or act ID	Client	Handler	Notes&#10;Ureshii UAE	https://adsmanager.facebook.com/…?act=123	IBD	Merch	AED"></textarea>
+        <div class="hint">Column order: Name · Link or ID · Client · Handler · Notes (only the first two needed). Extra links in the same row are kept too. Same name or same act ID = updates the existing card.</div></div>
+      <div class="sub full" id="pPrev"></div>
+      <div class="err full" id="pErr" role="alert"></div>
+    </div>
+    <div class="df"><button class="btn" id="pTracker" type="button">Pull links from Ads Tracker</button><div class="sp"></div><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" id="pSave" type="submit">Add</button></div>
+  </form>
+</dialog>
+
+<script>
+var $ = function (s) { return document.querySelector(s); };
+var SB = window.supabase ? window.supabase.createClient('https://wukrzlrdsvamjmfwiarg.supabase.co', 'sb_publishable_qDjuSOCgHJLKa_jKetpVKA_VcxHOJhN') : null;
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+var KEY = 'accounts', S = { list: [], q: '', client: '', status: '', sort: lsGet('aah.sort') || 'name', editing: null, loaded: false, err: null };
+var OPENED = {}; try { OPENED = JSON.parse(lsGet('aah.opened') || '{}'); } catch (e) {}
+$('#sort').value = S.sort;
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function toast(m) { var t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2200); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function cleanAct(v) { var m = String(v || '').match(/(\d{6,20})/); return m ? m[1] : ''; }
+function actOf(u) { var m = String(u).match(/[?&](?:act|asset_id|ad_account_id|selected_ad_account_id)=(?:act_)?(\d{6,20})/) || String(u).match(/act_(\d{6,20})/); return m ? m[1] : ''; }
+function isUrl(s) { return /^https?:\/\/\S+$/i.test(String(s).trim()); }
+var COLORS = ['#f5c33b', '#3ecf8e', '#60a5fa', '#f472b6', '#a78bfa', '#fb923c', '#34d399', '#f87171', '#22d3ee', '#facc15'];
+function colorOf(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return COLORS[h % COLORS.length]; }
+function initials(s) { var w = String(s).trim().split(/\s+/); return ((w[0] || '?')[0] + (w[1] ? w[1][0] : '')).toUpperCase(); }
+
+function autoLinks(a) {
+  var out = [], have = (a.links || []).map(function (k) { return k.u; }).join(' ');
+  if (a.act) {
+    if (!/adsmanager|ads_manager/.test(have)) out.push({ l: 'Ads Manager', u: 'https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=' + a.act, auto: 1 });
+    if (!/billing/.test(have)) out.push({ l: 'Billing', u: 'https://business.facebook.com/billing_hub/accounts/details?asset_id=' + a.act, auto: 1 });
+  }
+  return out;
+}
+function linkLabel(k, i) {
+  if (k.l) return k.l;
+  var u = k.u;
+  if (/adsmanager|ads_manager/.test(u)) return 'Ads Manager';
+  if (/billing/.test(u)) return 'Billing';
+  if (/events_manager/.test(u)) return 'Events / Pixel';
+  if (/business\.facebook\.com\/latest|business_suite|business\.facebook\.com\/home/.test(u)) return 'Business Suite';
+  if (/facebook\.com|fb\.com/.test(u)) return 'FB Page';
+  if (/docs\.google|sheets/.test(u)) return 'Sheet';
+  return 'Link ' + (i + 1);
+}
+function isAM(k) { return /adsmanager|ads_manager/.test(k.u); }
+function allLinks(a) { var l = (a.links || []).concat(autoLinks(a)); return l.filter(isAM).concat(l.filter(function (k) { return !isAM(k); })); }
+
+/* ---------- data (Supabase meta row 'accounts') ---------- */
+function chk(r) { if (r.error) throw r.error; return r; }
+async function fetchList() {
+  var r = chk(await SB.from('meta').select('key,data'));
+  var row = r.data.filter(function (x) { return x.key === KEY; })[0];
+  return ((row && row.data && row.data.list) || []).slice();
+}
+async function mutate(fn) {
+  var cur = await fetchList(); var next = fn(cur);
+  chk(await SB.from('meta').upsert({ key: KEY, data: { list: next } }));
+  S.list = next; render();
+}
+function saveErr(e) { var m = (e && e.message) || ''; if (/row-level|permission|JWT|expired/i.test(m)) return 'Not saved: login expired. Refresh and log in again.'; if (/fetch|network/i.test(m)) return 'No connection. Try again.'; return 'Not saved. Try again.'; }
+
+/* ---------- render ---------- */
+function filtered() {
+  var q = S.q.toLowerCase().trim();
+  var l = S.list.filter(function (a) {
+    if (S.client && (a.client || '—') !== S.client) return false;
+    if (S.status && (a.status || 'Active') !== S.status) return false;
+    if (!q) return true;
+    return [a.name, a.client, a.act, a.handler, a.notes].concat((a.links || []).map(function (k) { return k.l + ' ' + k.u; })).join(' ').toLowerCase().indexOf(q) >= 0;
+  });
+  l.sort(function (x, y) {
+    if (!!y.pin - !!x.pin) return !!y.pin - !!x.pin;
+    if (S.sort === 'recent') return (OPENED[y.id] || 0) - (OPENED[x.id] || 0) || x.name.localeCompare(y.name);
+    if (S.sort === 'updated') return (y.updated || 0) - (x.updated || 0);
+    return x.name.localeCompare(y.name);
+  });
+  return l;
+}
+function render() {
+  var clients = {}; S.list.forEach(function (a) { var c = a.client || '—'; clients[c] = (clients[c] || 0) + 1; });
+  var names = Object.keys(clients).sort();
+  if (S.client && !clients[S.client]) S.client = '';
+  $('#clients').innerHTML = names.length > 1 ? '<button class="chip' + (S.client ? '' : ' on') + '" data-client="">All · ' + S.list.length + '</button>' + names.map(function (c) { return '<button class="chip' + (S.client === c ? ' on' : '') + '" data-client="' + esc(c) + '">' + esc(c === '—' ? 'No client' : c) + ' · ' + clients[c] + '</button>'; }).join('') : '';
+  $('#clientList').innerHTML = names.filter(function (c) { return c !== '—'; }).map(function (c) { return '<option value="' + esc(c) + '">'; }).join('');
+  var l = filtered();
+  $('#count').textContent = S.loaded && S.list.length ? (l.length === S.list.length ? S.list.length + ' accounts' : l.length + ' of ' + S.list.length + ' accounts') : '';
+  $('#grid').innerHTML = l.map(card).join('');
+  var e = '';
+  if (!S.loaded) e = '<div class="empty">Loading…</div>';
+  else if (S.err) e = '<div class="empty"><h2>Couldn’t load</h2>' + esc(saveErr(S.err)) + '<div class="row"><button class="btn" onclick="location.reload()">Reload</button></div></div>';
+  else if (!S.list.length) e = '<div class="empty"><h2>No ad accounts yet</h2>Add them one by one, paste your Excel rows, or pull the links already saved in the Ads Tracker.<div class="row"><button class="btn primary" data-act="add">+ Add account</button><button class="btn" data-act="paste">Paste from Excel</button><button class="btn" data-act="tracker">Pull from Ads Tracker</button></div></div>';
+  else if (!l.length) e = '<div class="empty">No account matches “' + esc(S.q) + '”.</div>';
+  $('#emptyBox').innerHTML = e;
+}
+function card(a) {
+  var ls = allLinks(a), main = ls[0];
+  var rest = ls.slice(1).map(function (k, i) { return '<a class="btn sm" data-open="' + a.id + '" href="' + esc(k.u) + '" target="_blank" rel="noopener noreferrer">' + esc(linkLabel(k, i + 1)) + ' ↗</a>'; }).join('');
+  var st = a.status || 'Active';
+  return '<article class="card' + (a.pin ? ' pin' : '') + '">' +
+    '<div class="ch"><div class="av" style="background:' + colorOf(a.client || a.name) + '">' + esc(initials(a.name)) + '</div><div style="min-width:0"><div class="nm">' + esc(a.name) + '</div>' +
+    '<div class="meta">' + (a.client ? '<span>' + esc(a.client) + '</span>·' : '') + '<span class="st ' + esc(st) + '">' + esc(st) + '</span>' + (a.act ? '<button class="act" type="button" data-copy="' + esc(a.act) + '" title="Copy ad account ID">' + esc(a.act) + ' ⧉</button>' : '') + (a.handler ? '<span>· ' + esc(a.handler) + '</span>' : '') + '</div></div>' +
+    '<button class="star' + (a.pin ? ' on' : '') + '" type="button" data-pin="' + a.id + '" aria-label="' + (a.pin ? 'Unpin' : 'Pin to top') + '" title="' + (a.pin ? 'Unpin' : 'Pin to top') + '">★</button></div>' +
+    '<div class="links">' + (main ? '<a class="btn primary main" data-open="' + a.id + '" href="' + esc(main.u) + '" target="_blank" rel="noopener noreferrer">Open ' + esc(linkLabel(main, 0)) + ' ↗</a>' : '<span class="sub">No link yet. Edit to add one.</span>') + rest + '</div>' +
+    (a.notes ? '<div class="notes">' + esc(a.notes) + '</div>' : '') +
+    '<div class="cf"><button class="btn sm ghost" type="button" data-copylinks="' + a.id + '">Copy links</button><button class="btn sm ghost" type="button" data-edit="' + a.id + '">Edit</button></div></article>';
+}
+
+/* ---------- add / edit ---------- */
+function parseLinks(txt) {
+  var out = [], bad = false;
+  txt.split('\n').map(function (s) { return s.trim(); }).filter(Boolean).forEach(function (s) {
+    var p = s.split('|'), u = p.pop().trim(), l = p.join('|').trim();
+    if (!isUrl(u)) bad = true; else out.push(l ? { l: l, u: u } : { u: u });
+  });
+  return bad ? null : out;
+}
+function openDlg(a) {
+  S.editing = a ? a.id : null;
+  $('#dTitle').textContent = a ? 'Edit account' : 'Add account';
+  $('#a-name').value = a ? a.name : ''; $('#a-client').value = a ? a.client || '' : S.client && S.client !== '—' ? S.client : '';
+  $('#a-act').value = a ? a.act || '' : ''; $('#a-status').value = a ? a.status || 'Active' : 'Active'; $('#a-handler').value = a ? a.handler || '' : '';
+  $('#a-links').value = a ? (a.links || []).map(function (k) { return (k.l ? k.l + ' | ' : '') + k.u; }).join('\n') : '';
+  $('#a-notes').value = a ? a.notes || '' : ''; $('#aErr').textContent = ''; $('#aDel').hidden = !a; $('#aDel').dataset.arm = '';
+  $('#aDel').textContent = 'Delete';
+  $('#dlg').showModal(); $('#a-name').focus();
+}
+$('#fAcc').addEventListener('submit', async function (ev) {
+  ev.preventDefault();
+  var name = $('#a-name').value.trim(), links = parseLinks($('#a-links').value), rawAct = $('#a-act').value.trim();
+  if (!name) { $('#aErr').textContent = 'Type the account name.'; return; }
+  if (!links) { $('#aErr').textContent = 'Every link must start with https://'; return; }
+  var act = cleanAct(rawAct) || (links.map(function (k) { return actOf(k.u); }).filter(Boolean)[0] || '');
+  if (rawAct && !cleanAct(rawAct)) { $('#aErr').textContent = 'Ad account ID should be numbers only (act_ is ok).'; return; }
+  var rec = { name: name, client: $('#a-client').value.trim(), act: act, status: $('#a-status').value, handler: $('#a-handler').value.trim(), links: links, notes: $('#a-notes').value.trim(), updated: Date.now() };
+  var id = S.editing;
+  $('#aSave').disabled = true; $('#aErr').textContent = 'Saving…';
+  try {
+    await mutate(function (cur) {
+      if (id) return cur.map(function (x) { return x.id === id ? Object.assign({}, x, rec) : x; });
+      return cur.concat([Object.assign({ id: uid() }, rec)]);
+    });
+    $('#dlg').close(); toast(id ? 'Saved' : 'Account added');
+  } catch (e) { $('#aErr').textContent = saveErr(e); }
+  $('#aSave').disabled = false;
+});
+$('#aDel').addEventListener('click', async function () {
+  var b = this; if (!b.dataset.arm) { b.dataset.arm = '1'; b.textContent = 'Sure? Click again'; return; }
+  var id = S.editing;
+  try { await mutate(function (cur) { return cur.filter(function (x) { return x.id !== id; }); }); $('#dlg').close(); toast('Deleted'); }
+  catch (e) { $('#aErr').textContent = saveErr(e); }
+});
+
+/* ---------- paste from Excel ---------- */
+function parsePaste(txt) {
+  var rows = [];
+  txt.split(/\r?\n/).forEach(function (line) {
+    if (!line.trim()) return;
+    var cells = line.indexOf('\t') >= 0 ? line.split('\t') : line.split(/\s*[|,]\s*(?=\S)/);
+    cells = cells.map(function (c) { return c.trim().replace(/^"|"$/g, ''); });
+    var urls = cells.filter(isUrl), text = cells.filter(function (c) { return c && !isUrl(c); });
+    var idCell = text.filter(function (c) { return /^(act_)?\d{6,20}$/.test(c); })[0];
+    text = text.filter(function (c) { return c !== idCell; });
+    var name = text[0];
+    if (!name || /^(name|account|page|account name)$/i.test(name)) return; // skip header
+    var act = cleanAct(idCell) || (urls.map(actOf).filter(Boolean)[0] || '');
+    if (!urls.length && !act) return;
+    rows.push({ name: name, act: act, client: text[1] || '', handler: text[2] || '', notes: text.slice(3).join(' · '), links: urls.map(function (u) { return { u: u }; }) });
+  });
+  return rows;
+}
+function mergeRows(cur, rows) {
+  var added = 0, updated = 0;
+  rows.forEach(function (r) {
+    var ex = cur.filter(function (x) { return (r.act && x.act === r.act) || x.name.toLowerCase() === r.name.toLowerCase(); })[0];
+    if (ex) {
+      var have = (ex.links || []).map(function (k) { return k.u; });
+      ex.links = (ex.links || []).concat(r.links.filter(function (k) { return have.indexOf(k.u) < 0; }));
+      ['act', 'client', 'handler', 'notes'].forEach(function (f) { if (r[f] && !ex[f]) ex[f] = r[f]; });
+      ex.updated = Date.now(); updated++;
+    } else { cur.push(Object.assign({ id: uid(), status: 'Active', updated: Date.now() }, r)); added++; }
+  });
+  return { list: cur, added: added, updated: updated };
+}
+$('#p-txt').addEventListener('input', function () {
+  var r = parsePaste(this.value); $('#pPrev').textContent = this.value.trim() ? r.length + ' account' + (r.length === 1 ? '' : 's') + ' found' + (r.length ? ': ' + r.slice(0, 4).map(function (x) { return x.name; }).join(', ') + (r.length > 4 ? '…' : '') : ' (each row needs a name and a link or ID)') : '';
+});
+$('#fPaste').addEventListener('submit', async function (ev) {
+  ev.preventDefault(); var rows = parsePaste($('#p-txt').value);
+  if (!rows.length) { $('#pErr').textContent = 'Nothing to add. Each row needs a name and a link or ad account ID.'; return; }
+  var res;
+  try { await mutate(function (cur) { res = mergeRows(cur, rows); return res.list; }); $('#dlgPaste').close(); toast(res.added + ' added, ' + res.updated + ' updated'); }
+  catch (e) { $('#pErr').textContent = saveErr(e); }
+});
+async function pullTracker() {
+  try {
+    var r = chk(await SB.from('meta').select('key,data'));
+    var row = r.data.filter(function (x) { return x.key === 'pagecfg'; })[0], cfg = (row && row.data && row.data.cfg) || {};
+    var rows = Object.keys(cfg).filter(function (p) { return (cfg[p].links || []).length; }).map(function (p) {
+      var ls = cfg[p].links; return { name: p, act: ls.map(function (k) { return actOf(k.u); }).filter(Boolean)[0] || '', client: '', handler: '', notes: cfg[p].cur && cfg[p].cur !== 'PHP' ? 'Currency: ' + cfg[p].cur : '', links: ls.map(function (k) { return k.l ? { l: k.l, u: k.u } : { u: k.u }; }) };
+    });
+    if (!rows.length) { toast('No links saved in the Ads Tracker yet'); return; }
+    var res; await mutate(function (cur) { res = mergeRows(cur, rows); return res.list; });
+    if ($('#dlgPaste').open) $('#dlgPaste').close();
+    toast('From Ads Tracker: ' + res.added + ' added, ' + res.updated + ' updated');
+  } catch (e) { toast(saveErr(e)); }
+}
+$('#pTracker').addEventListener('click', pullTracker);
+
+/* ---------- events ---------- */
+function openPaste() { $('#p-txt').value = ''; $('#pPrev').textContent = ''; $('#pErr').textContent = ''; $('#dlgPaste').showModal(); $('#p-txt').focus(); }
+$('#btnAdd').addEventListener('click', function () { openDlg(null); });
+$('#btnPaste').addEventListener('click', openPaste);
+document.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { b.closest('dialog').close(); }); });
+$('#q').addEventListener('input', function () { S.q = this.value; render(); });
+$('#fStatus').addEventListener('change', function () { S.status = this.value; render(); });
+$('#sort').addEventListener('change', function () { S.sort = this.value; lsSet('aah.sort', S.sort); render(); });
+document.addEventListener('keydown', function (e) {
+  if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector('dialog[open]')) { e.preventDefault(); $('#q').focus(); }
+  if (e.key === 'Enter' && document.activeElement === $('#q')) { var a = filtered()[0], ls = a && allLinks(a); if (ls && ls[0]) { window.open(ls[0].u, '_blank', 'noopener'); markOpened(a.id); } }
+});
+function markOpened(id) { OPENED[id] = Date.now(); try { localStorage.setItem('aah.opened', JSON.stringify(OPENED)); } catch (e) {} if (S.sort === 'recent') setTimeout(render, 300); }
+document.addEventListener('click', async function (e) {
+  var t = e.target.closest('[data-open],[data-copy],[data-pin],[data-edit],[data-copylinks],[data-client],[data-act]'); if (!t) return;
+  if (t.dataset.open) return markOpened(t.dataset.open);
+  if (t.dataset.copy) { try { await navigator.clipboard.writeText(t.dataset.copy); toast('Copied ' + t.dataset.copy); } catch (x) { toast('Copy failed'); } return; }
+  if (t.dataset.copylinks) { var a = S.list.filter(function (x) { return x.id === t.dataset.copylinks; })[0]; var txt = a.name + (a.act ? ' (act ' + a.act + ')' : '') + '\n' + allLinks(a).map(function (k, i) { return linkLabel(k, i) + ': ' + k.u; }).join('\n'); try { await navigator.clipboard.writeText(txt); toast('Links copied'); } catch (x) { toast('Copy failed'); } return; }
+  if (t.dataset.edit) return openDlg(S.list.filter(function (x) { return x.id === t.dataset.edit; })[0]);
+  if ('client' in t.dataset) { S.client = t.dataset.client; render(); return; }
+  if (t.dataset.pin) { var id = t.dataset.pin; try { await mutate(function (cur) { return cur.map(function (x) { return x.id === id ? Object.assign({}, x, { pin: !x.pin }) : x; }); }); } catch (x) { toast(saveErr(x)); } return; }
+  if (t.dataset.act === 'add') openDlg(null); else if (t.dataset.act === 'paste') openPaste(); else if (t.dataset.act === 'tracker') pullTracker();
+});
+$('#btnExport').addEventListener('click', function () {
+  var q = function (s) { return '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"'; };
+  var csv = [['Name', 'Client', 'Ad account ID', 'Status', 'Handler', 'Links', 'Notes'].map(q).join(',')].concat(S.list.map(function (a) { return [a.name, a.client, a.act, a.status, a.handler, allLinks(a).map(function (k) { return k.u; }).join(' '), a.notes].map(q).join(','); })).join('\r\n');
+  var el = document.createElement('a'); el.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); el.download = 'ad-accounts.csv'; document.body.appendChild(el); el.click(); el.remove();
+});
+
+/* ---------- auth (same Supabase login as the tracker) ---------- */
+function showGate(msg) { $('#gate').hidden = false; $('#gMsg').textContent = msg || ''; }
+var started = false;
+async function start(session) {
+  $('#gate').hidden = true; $('#who').textContent = session.user.email || '';
+  if (started) return; started = true;
+  try { S.list = await fetchList(); } catch (e) { S.err = e; }
+  S.loaded = true; render();
+  SB.channel('accounts').on('postgres_changes', { event: '*', schema: 'public', table: 'meta' }, function (p) {
+    var x = p.new || {}; if (x.key === KEY) { S.list = ((x.data || {}).list || []).slice(); render(); }
+  }).subscribe(function () {});
+}
+async function init() {
+  render();
+  if (!SB) { S.err = { message: 'fetch' }; S.loaded = true; render(); return; }
+  SB.auth.onAuthStateChange(function (ev, s) { if (s) { if (/access_token=/.test(location.hash)) history.replaceState(null, '', location.pathname); start(s); } else if (ev === 'SIGNED_OUT') location.reload(); });
+  var s = (await SB.auth.getSession()).data.session;
+  if (s) start(s); else showGate();
+}
+$('#gform').addEventListener('submit', async function (ev) {
+  ev.preventDefault(); var email = $('#g-email').value.trim(), pass = $('#g-pass').value;
+  if (!pass) return showGate('Type your password, or use the login link.');
+  showGate('Logging in…'); var r = await SB.auth.signInWithPassword({ email: email, password: pass }); $('#g-pass').value = '';
+  if (r.error) showGate(/invalid/i.test(r.error.message) ? 'Wrong email or password.' : 'Couldn’t log in: ' + r.error.message);
+});
+$('#gLink').addEventListener('click', async function () {
+  var email = $('#g-email').value.trim(); if (!email) return showGate('Type your email first.');
+  showGate('Sending…'); var r = await SB.auth.signInWithOtp({ email: email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
+  showGate(r.error ? (/signups|not allowed|not found/i.test(r.error.message) ? 'This email isn’t invited yet. Ask Del.' : 'Couldn’t send: ' + r.error.message) : 'Check your inbox (and Spam) for the login link.');
+});
+$('#btnOut').addEventListener('click', async function () { await SB.auth.signOut(); });
+init();
+</script>
+</body></html>
