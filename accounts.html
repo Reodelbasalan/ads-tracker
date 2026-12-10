@@ -192,6 +192,7 @@ function allLinks(a) { var l = (a.links || []).concat(autoLinks(a)); return l.fi
 
 /* ---------- data (saved in this browser; the list travels inside the share link) ---------- */
 var LS = 'aah.list';
+var DEFAULT = '7VhhT-M4EP0rVaX2E7fEcezYSNUpWyK2u6WgFoQQQpHrOK2PNOnGDqha7f32G5flKF3gqlMX2L37gGKPiT2e9_Jmphdfmjpt7jXnilBvjBXCqLnTLMRMgXF0pYvGaRQ3DpUxYqJgReZaFRbWwAxTId0YcRwgFHge5iHBHoUFY4WtDaxF0upr9-ZUFGmuKjC5A0qr3Gq3ripVyMVeI4r3wZ7r4grsF1-aNaxOrZ2bvd1dkZqZKMCB6l0mpBqX5dU7Wc5W7Lu3z10pZnOhJ4X5HTzrrPvVznRuVZUYZTujOBp2PyTvz5NudHgc9Q4GycHw6PQ4GUSH8W-jk2FvcJCM4pMWirtHg5OoNxglUb8P04uW748-9QYt34MgwOSynapZOanEfKqlScaVEldpeVN0Vs3tz7WWV8m1VjeJTjsInEIYU0YIoQTT5tfLnWY9T4VVAAcKOWWMIUIZ5l937jBKiU9SyvwwXMNoicWj0DCOCYUo-AHzQvpmkFlzqy3LvJ4VybxSDhuEvICRIPCITwkP8fZwq-GAqdZL0GylVCGuO7aq1Ubh98IgDUKfM3kf_tPbDRun_0PwEhD4Y5-JjGQpX_kCBNzPTkWjlyqRr6JwZKcQ0zsciO8hFBI_8DkKQ7Q5DlsP_Zon7XFtdAES64SBcBoyQMXHPsWYtCd5ORZ5YmQ5V4-tbw0X8y2MDpiNsJAY9FWhFKlVLOpUN_xVEJamraaKUTT8mVJFdLrfg1zhP5cpJqpIVdU2ZWU7Zg6TP72NMAgEpSqDxM3XMcBPY7AFQfoRELyWIBkXHAAIb8x8InjAFCHB-D7q3UWlzbTRK_5Q0jaO16qlh0rEgyBkISMMBXBR_xWVaM2TB0oUUChRGAkZ5xQRzL8BYjruxi2_m6ocXK0WMKwUHDYD2gqry8Ikk1qnopBquWTq3BoYydLYZA6Q3ZrAMq7TiXKDJeXhqWcObeP2WL4q5NStyqlK69ztBv-WWL08Xlhb6XHtDnQksLqYuC212ycXcJSBW-pMS1C1RKXanfO5Frm2C6emlUrKaiIKLb-zA4DVI8ZrZ7wLX-KC0F714UYX8CkbKPoyAdfbHj-758Pe6AMQtDf4GHdPNmYpz4KAIk-SFW0YqsVMVECgJ7kZYOJRn4Qg7j4I4muSc92VZ_PkaimxvdgP4_PDaPhp45grX2acS8H8FWUQM53nz8jBv8-JP1EahHd6_f6Ltkshw2OaCuyxR1raMzU22j7Z0nJQeI-7jEM9xvBbKdrX3HrJyvF7WAHLixbpwsP1wcvBJfy10P42m-umA_SXrbrX77pJzYcYzSjnOLun9bL1-Q9w-s1y9mN8FvdXfhH6JwI97Hx_ZYafxe9HvZPY1S_7cdTfPJUSSgXhmWTrrc0jNH_Y4GyB6D-iwXmj4n3boP79KTwHzuVf'; // starting list (12 accounts), packed
 async function fetchList() { try { return JSON.parse(lsGet(LS) || '[]'); } catch (e) { return []; } }
 async function mutate(fn) {
   var next = fn(await fetchList());
@@ -408,7 +409,9 @@ $('#btnExport').addEventListener('click', function () {
 /* ---------- start ---------- */
 async function init() {
   $('#meName').textContent = myName() || 'set name';
-  S.list = await fetchList(); S.loaded = true; render();
+  S.list = await fetchList();
+  if (!S.list.length && lsGet(LS) == null && !/#d=/.test(location.hash)) { try { S.list = await unpack(DEFAULT); lsSet(LS, JSON.stringify(S.list)); } catch (e) {} }
+  S.loaded = true; render();
   await importFromHash();
   window.addEventListener('storage', function (e) { if (e.key === LS) fetchList().then(function (l) { S.list = l; render(); }); });
   window.addEventListener('hashchange', importFromHash);
