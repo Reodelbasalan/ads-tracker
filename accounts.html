@@ -32,25 +32,30 @@ select, input, textarea { font: inherit; color: var(--fg); background: var(--pan
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .chip { padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .chip.on { background: var(--accent); color: var(--ink); border-color: var(--accent); }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-.card.pin { border-color: rgba(245,195,59,.45); }
-.ch { display: flex; gap: 10px; align-items: flex-start; }
-.av { width: 38px; height: 38px; border-radius: 10px; flex: none; display: grid; place-items: center; font-weight: 800; color: #111; }
-.nm { font-weight: 700; font-size: 15px; line-height: 1.25; word-break: break-word; }
-.meta { color: var(--muted); font-size: 12px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
-.act { font-family: ui-monospace, Consolas, monospace; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; cursor: pointer; color: var(--fg); font-size: 11.5px; }
-.act:hover { border-color: var(--accent); }
-.st { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
-.st.Active { background: rgba(62,207,142,.15); color: var(--ok); }
-.st.Paused { background: rgba(245,165,36,.15); color: var(--warn); }
-.st.Disabled, .st.Restricted { background: rgba(242,85,90,.15); color: var(--bad); }
-.star { background: none; border: 0; cursor: pointer; font-size: 18px; color: #555; padding: 0 2px; line-height: 1; margin-left: auto; }
+.grid { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.grid:empty { display: none; }
+.grp { padding: 8px 14px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: var(--panel-2); border-bottom: 1px solid var(--line); }
+.row { border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.rh { display: flex; align-items: center; gap: 10px; padding: 9px 12px; min-height: 52px; }
+.row:hover .rh { background: rgba(255,255,255,.02); }
+.av { width: 30px; height: 30px; border-radius: 8px; flex: none; display: grid; place-items: center; font-weight: 800; font-size: 12px; color: #111; }
+.nm { font-weight: 600; font-size: 14.5px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ok); }
+.dot.Paused { background: var(--warn); } .dot.Disabled, .dot.Restricted { background: var(--bad); }
+.act { font-family: ui-monospace, Consolas, monospace; background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 12px; padding: 4px; }
+.act:hover { color: var(--accent); }
+.star { background: none; border: 0; cursor: pointer; font-size: 16px; color: #444; padding: 4px; line-height: 1; }
 .star.on { color: var(--accent); }
+.more { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 14px; padding: 6px 8px; border-radius: 7px; transition: transform .15s; }
+.more:hover { background: var(--panel-2); color: var(--fg); }
+.row.open .more { transform: rotate(180deg); }
+.rd { display: none; padding: 0 12px 12px 52px; }
+.row.open .rd { display: block; }
 .links { display: flex; gap: 6px; flex-wrap: wrap; }
-.links a.main { flex: 1 1 100%; justify-content: center; }
-.notes { color: var(--muted); font-size: 12.5px; white-space: pre-wrap; border-top: 1px dashed var(--line); padding-top: 8px; }
-.cf { display: flex; gap: 6px; justify-content: flex-end; margin-top: auto; }
+.info { color: var(--muted); font-size: 12px; margin-top: 8px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.notes { color: var(--muted); font-size: 12.5px; white-space: pre-wrap; margin-top: 6px; }
+@media (max-width: 560px) { .act, .hide-sm { display: none; } .rd { padding-left: 12px; } }
 .empty { text-align: center; padding: 50px 20px; color: var(--muted); border: 1px dashed var(--line); border-radius: 14px; }
 .empty h2 { color: var(--fg); margin: 0 0 6px; font-size: 18px; }
 .empty .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
@@ -91,7 +96,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 <div class="wrap">
   <header class="top">
     <div class="logo">A</div>
-    <div><h1>Ad Accounts Hub</h1><div class="sub">All ad account links in one place · click to open</div></div>
+    <div><h1>Ad Accounts Hub</h1><div class="sub">Click Open ↗ to jump to the ad account · ▾ for more</div></div>
     <div class="sp"></div>
     <span class="sub" id="who"></span>
     <a class="btn ghost" href="./">← Ads Tracker</a>
@@ -225,7 +230,11 @@ function render() {
   $('#clientList').innerHTML = names.filter(function (c) { return c !== '—'; }).map(function (c) { return '<option value="' + esc(c) + '">'; }).join('');
   var l = filtered();
   $('#count').textContent = S.loaded && S.list.length ? (l.length === S.list.length ? S.list.length + ' accounts' : l.length + ' of ' + S.list.length + ' accounts') : '';
-  $('#grid').innerHTML = l.map(card).join('');
+  var groups = {}, order = [];
+  l.forEach(function (a) { var g = a.pin ? '★ Pinned' : (a.client || 'No client'); if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(a); });
+  order.sort(function (x, y) { return (y === '★ Pinned') - (x === '★ Pinned') || (x === 'No client') - (y === 'No client') || x.localeCompare(y); });
+  var grouped = order.length > 1 && S.sort === 'name';
+  $('#grid').innerHTML = grouped ? order.map(function (g) { return '<div class="grp">' + esc(g) + ' · ' + groups[g].length + '</div>' + groups[g].map(card).join(''); }).join('') : l.map(card).join('');
   var e = '';
   if (!S.loaded) e = '<div class="empty">Loading…</div>';
   else if (S.err) e = '<div class="empty"><h2>Couldn’t load</h2>' + esc(saveErr(S.err)) + '<div class="row"><button class="btn" onclick="location.reload()">Reload</button></div></div>';
@@ -234,16 +243,19 @@ function render() {
   $('#emptyBox').innerHTML = e;
 }
 function card(a) {
-  var ls = allLinks(a), main = ls[0];
+  var ls = allLinks(a), main = ls[0], st = a.status || 'Active';
   var rest = ls.slice(1).map(function (k, i) { return '<a class="btn sm" data-open="' + a.id + '" href="' + esc(k.u) + '" target="_blank" rel="noopener noreferrer">' + esc(linkLabel(k, i + 1)) + ' ↗</a>'; }).join('');
-  var st = a.status || 'Active';
-  return '<article class="card' + (a.pin ? ' pin' : '') + '">' +
-    '<div class="ch"><div class="av" style="background:' + colorOf(a.client || a.name) + '">' + esc(initials(a.name)) + '</div><div style="min-width:0"><div class="nm">' + esc(a.name) + '</div>' +
-    '<div class="meta">' + (a.client ? '<span>' + esc(a.client) + '</span>·' : '') + '<span class="st ' + esc(st) + '">' + esc(st) + '</span>' + (a.act ? '<button class="act" type="button" data-copy="' + esc(a.act) + '" title="Copy ad account ID">' + esc(a.act) + ' ⧉</button>' : '') + (a.handler ? '<span>· ' + esc(a.handler) + '</span>' : '') + '</div></div>' +
-    '<button class="star' + (a.pin ? ' on' : '') + '" type="button" data-pin="' + a.id + '" aria-label="' + (a.pin ? 'Unpin' : 'Pin to top') + '" title="' + (a.pin ? 'Unpin' : 'Pin to top') + '">★</button></div>' +
-    '<div class="links">' + (main ? '<a class="btn primary main" data-open="' + a.id + '" href="' + esc(main.u) + '" target="_blank" rel="noopener noreferrer">Open ' + esc(linkLabel(main, 0)) + ' ↗</a>' : '<span class="sub">No link yet. Edit to add one.</span>') + rest + '</div>' +
-    (a.notes ? '<div class="notes">' + esc(a.notes) + '</div>' : '') +
-    '<div class="cf"><button class="btn sm ghost" type="button" data-copylinks="' + a.id + '">Copy links</button><button class="btn sm ghost" type="button" data-edit="' + a.id + '">Edit</button></div></article>';
+  return '<div class="row' + (S.openRow === a.id ? ' open' : '') + '">' +
+    '<div class="rh"><button class="star' + (a.pin ? ' on' : '') + '" type="button" data-pin="' + a.id + '" aria-label="' + (a.pin ? 'Unpin' : 'Pin to top') + '" title="' + (a.pin ? 'Unpin' : 'Pin to top') + '">★</button>' +
+    '<div class="av" style="background:' + colorOf(a.client || a.name) + '">' + esc(initials(a.name)) + '</div>' +
+    '<span class="dot ' + esc(st) + '" title="' + esc(st) + '"></span>' +
+    '<div class="nm" title="' + esc(a.name) + '">' + esc(a.name) + '</div>' +
+    (a.act ? '<button class="act" type="button" data-copy="' + esc(a.act) + '" title="Copy ad account ID">' + esc(a.act) + '</button>' : '') +
+    (main ? '<a class="btn primary sm" data-open="' + a.id + '" href="' + esc(main.u) + '" target="_blank" rel="noopener noreferrer" title="' + esc(main.u) + '">Open ↗</a>' : '<button class="btn sm" type="button" data-edit="' + a.id + '">Add link</button>') +
+    '<button class="more" type="button" data-more="' + a.id + '" aria-expanded="' + (S.openRow === a.id) + '" aria-label="More for ' + esc(a.name) + '">▾</button></div>' +
+    '<div class="rd"><div class="links">' + rest + '<button class="btn sm ghost" type="button" data-copylinks="' + a.id + '">Copy links</button><button class="btn sm ghost" type="button" data-edit="' + a.id + '">Edit</button></div>' +
+    '<div class="info"><span>' + esc(st) + '</span>' + (a.client ? '<span>Client: ' + esc(a.client) + '</span>' : '') + (a.handler ? '<span>Handler: ' + esc(a.handler) + '</span>' : '') + (a.act ? '<span>ID: ' + esc(a.act) + '</span>' : '') + '</div>' +
+    (a.notes ? '<div class="notes">' + esc(a.notes) + '</div>' : '') + '</div></div>';
 }
 
 /* ---------- add / edit ---------- */
@@ -361,8 +373,9 @@ document.addEventListener('keydown', function (e) {
 });
 function markOpened(id) { OPENED[id] = Date.now(); try { localStorage.setItem('aah.opened', JSON.stringify(OPENED)); } catch (e) {} if (S.sort === 'recent') setTimeout(render, 300); }
 document.addEventListener('click', async function (e) {
-  var t = e.target.closest('[data-open],[data-copy],[data-pin],[data-edit],[data-copylinks],[data-client],[data-act]'); if (!t) return;
+  var t = e.target.closest('[data-more],[data-open],[data-copy],[data-pin],[data-edit],[data-copylinks],[data-client],[data-act]'); if (!t) return;
   if (t.dataset.open) return markOpened(t.dataset.open);
+  if (t.dataset.more) { S.openRow = S.openRow === t.dataset.more ? null : t.dataset.more; render(); return; }
   if (t.dataset.copy) { try { await navigator.clipboard.writeText(t.dataset.copy); toast('Copied ' + t.dataset.copy); } catch (x) { toast('Copy failed'); } return; }
   if (t.dataset.copylinks) { var a = S.list.filter(function (x) { return x.id === t.dataset.copylinks; })[0]; var txt = a.name + (a.act ? ' (act ' + a.act + ')' : '') + '\n' + allLinks(a).map(function (k, i) { return linkLabel(k, i) + ': ' + k.u; }).join('\n'); try { await navigator.clipboard.writeText(txt); toast('Links copied'); } catch (x) { toast('Copy failed'); } return; }
   if (t.dataset.edit) return openDlg(S.list.filter(function (x) { return x.id === t.dataset.edit; })[0]);
